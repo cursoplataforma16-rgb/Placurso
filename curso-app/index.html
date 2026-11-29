@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#14284B">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="/capa.js"></script>
 <script src="/vendor/supabase-js.js"></script>
 <script src="/vendor/jspdf.js"></script>
 <script>
@@ -4401,37 +4402,9 @@ function pcCat(p){ const cs = PC_PRIORIDADE.map(id => PC_CATS.find(c => c[0] ===
 
 // ---- Capas geradas (livro creme, título dourado, mar ao fundo) ----
 function pcCapa(titulo, tipo){
-  const t = String(titulo || 'Plataforma Curso').replace(/\s+/g, ' ').trim();
-  const pal = t.split(' '); const linhas = []; let at = '';
-  pal.forEach(w => { if((at + ' ' + w).trim().length > 13 && at){ linhas.push(at); at = w; } else at = (at + ' ' + w).trim(); });
-  if(at) linhas.push(at);
-  const ls = linhas.slice(0, 5); const tam = ls.length > 3 ? 62 : 74;
-  const x = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const tit = ls.map((l, i) => `<text x="450" y="${360 + i * (tam + 12)}" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${tam}" fill="url(#ouro)" letter-spacing="2">${x(l.toUpperCase())}</text>`).join('');
-  const tp = x((tipo || 'GUIA DIGITAL').toUpperCase());
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200"><defs>
-<linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7C77A"/><stop offset="1" stop-color="#A97C28"/></linearGradient>
-<linearGradient id="papel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6EEDB"/><stop offset="1" stop-color="#E6D9BC"/></linearGradient>
-<linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CC9C6"/><stop offset="1" stop-color="#2F7F7B"/></linearGradient></defs>
-<rect width="900" height="1200" fill="#EFE6D2"/>
-<rect x="40" y="40" width="820" height="1120" rx="10" fill="url(#papel)" stroke="#C9B27A" stroke-width="3"/>
-<rect x="40" y="40" width="46" height="1120" fill="#D9C79A" opacity=".55"/>
-<rect x="110" y="70" width="720" height="1060" rx="4" fill="none" stroke="#C09A3E" stroke-width="3"/>
-<rect x="124" y="84" width="692" height="1032" rx="3" fill="none" stroke="#C09A3E" stroke-width="1.2"/>
-<text x="470" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="8" fill="#A97C28">${tp}</text>
-<line x1="330" y1="222" x2="610" y2="222" stroke="#C09A3E" stroke-width="2"/>
-${tit}
-<g transform="translate(0,0)"><clipPath id="c"><rect x="124" y="760" width="692" height="356"/></clipPath><g clip-path="url(#c)">
-<rect x="124" y="760" width="692" height="356" fill="#F3E9CF"/>
-<circle cx="560" cy="860" r="52" fill="#E3B65A" opacity=".9"/>
-<rect x="124" y="880" width="692" height="236" fill="url(#mar)"/>
-<path d="M124 930 q58 -22 116 0 t116 0 t116 0 t116 0 t116 0 t116 0 v186 h-692z" fill="#3B9690" opacity=".55"/>
-<path d="M124 990 q58 -22 116 0 t116 0 t116 0 t116 0 t116 0 t116 0 v126 h-692z" fill="#1F6F6B" opacity=".7"/>
-<path d="M124 1050 q58 -18 116 0 t116 0 t116 0 t116 0 t116 0 t116 0 v66 h-692z" fill="#14504D" opacity=".8"/>
-<path d="M124 880 L250 800 L330 860 L420 780 L520 880z" fill="#6C8F6A" opacity=".55"/></g></g>
-<text x="470" y="1086" text-anchor="middle" font-family="Georgia,serif" font-size="24" letter-spacing="7" fill="#FFFFFF" opacity=".92">PLATAFORMA CURSO</text>
-</svg>`;
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  const t = String(titulo || 'Guia prático').replace(/\s+/g, ' ').trim();
+  if(window.PCCapa) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.PCCapa.capaSVG(t, tipo || 'GUIA PRÁTICO'));
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#14284B"/></svg>');
 }
 document.addEventListener('error', (ev) => {
   const im = ev.target;
@@ -4440,7 +4413,7 @@ document.addEventListener('error', (ev) => {
   im.dataset.capaGerada = '1'; im.src = pcCapa(im.alt || im.dataset.titulo || 'Guia prático', im.dataset.tipo || '');
   im.style.objectFit = 'cover';
 }, true);
-function pcImagem(p){ return p.imagem_social || p.imagem_url || pcCapa(p.nome, p.tipo === 'curso' ? 'CURSO' : p.tipo === 'ferramenta' ? 'FERRAMENTA' : ''); }
+function pcImagem(p){ return p.imagem_social || p.imagem_url || pcCapa(pcNome(p), p.tipo === 'curso' ? 'CURSO' : ['Ferramenta', 'Kit'].includes(pcTipo(p)) ? 'FERRAMENTA' : pcTipo(p) === 'Resumo' ? 'RESUMO' : 'GUIA PRÁTICO'); }
 let PC_USD = null;
 function pcMoeda(){ try{ const m = localStorage.getItem('pc_moeda'); if(m === 'kz' || m === 'usd') return m; }catch(_e){} return 'usd'; }
 function pcUsd(kz){ if(!PC_USD || !(Number(PC_USD.kz_por_usd) > 0) || !(Number(kz) > 0)) return null; return Math.max(1, Math.ceil(Number(kz) / Number(PC_USD.kz_por_usd) * (1 + Number(PC_USD.margem || 0)) * 100) / 100); }
