@@ -121,6 +121,12 @@ main{max-width:520px;margin:0 auto;padding:14px 14px 90px}
 @keyframes fok{0%{box-shadow:0 0 0 0 rgba(30,122,79,.6)}100%{box-shadow:0 0 0 14px rgba(30,122,79,0)}}
 @keyframes fer{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .subir{animation:sub .5s ease}@keyframes sub{0%{transform:scale(.9);opacity:.4}100%{transform:scale(1);opacity:1}}
+.prods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.prod{display:block;text-decoration:none;background:var(--branco);border:1px solid var(--linha);border-radius:12px;overflow:hidden;color:var(--texto)}
+.prod img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--linha)}
+.prod span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:6px 7px 4px;font-weight:700;font-size:12px;line-height:1.3;height:2.6em;overflow:hidden}
+.prod b{display:block;padding:0 7px 8px;color:var(--verdeE);font-size:12px}
+.vermais{display:block;margin-top:8px;text-align:center;text-decoration:none;background:var(--branco);color:var(--azul);border:2px solid var(--azul);font-weight:700;padding:11px;border-radius:10px}
 </style>
 </head>
 <body>
@@ -220,8 +226,62 @@ function paginaConta(){
     rodape();
   ligar();
 }
+function ancoras(){
+  return '<section class="sec"><h2>Livros</h2><div class="prods" id="ancLivros"></div><a class="vermais" href="/cursos?ver=livros">Ver mais livros</a></section>' +
+    '<section class="sec"><h2>Ferramentas</h2><div class="prods" id="ancFerr"></div><a class="vermais" href="/cursos?ver=ferramentas">Ver mais ferramentas</a></section>';
+}
+var vitrine = null;
+function ehFerr(p){ var t = (p.nome + ' ' + (p.ficheiro_url || '')).toLowerCase(); return /calculadora|planeador|planilha|ferramenta|gerador|simulador|controlo|offline|\bkit\b|modelos?\b|pack/.test(t); }
+function pcCapa(titulo, tipo){
+  const t = String(titulo || 'Plataforma Curso').replace(/\s+/g, ' ').trim();
+  const pal = t.split(' '); const linhas = []; let at = '';
+  pal.forEach(w => { if((at + ' ' + w).trim().length > 13 && at){ linhas.push(at); at = w; } else at = (at + ' ' + w).trim(); });
+  if(at) linhas.push(at);
+  const ls = linhas.slice(0, 5); const tam = ls.length > 3 ? 62 : 74;
+  const x = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const tit = ls.map((l, i) => `<text x="450" y="${360 + i * (tam + 12)}" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="${tam}" fill="url(#ouro)" letter-spacing="2">${x(l.toUpperCase())}</text>`).join('');
+  const tp = x((tipo || 'GUIA DIGITAL').toUpperCase());
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200"><defs>
+<linearGradient id="ouro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7C77A"/><stop offset="1" stop-color="#A97C28"/></linearGradient>
+<linearGradient id="papel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6EEDB"/><stop offset="1" stop-color="#E6D9BC"/></linearGradient>
+<linearGradient id="mar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CC9C6"/><stop offset="1" stop-color="#2F7F7B"/></linearGradient></defs>
+<rect width="900" height="1200" fill="#EFE6D2"/>
+<rect x="40" y="40" width="820" height="1120" rx="10" fill="url(#papel)" stroke="#C9B27A" stroke-width="3"/>
+<rect x="40" y="40" width="46" height="1120" fill="#D9C79A" opacity=".55"/>
+<rect x="110" y="70" width="720" height="1060" rx="4" fill="none" stroke="#C09A3E" stroke-width="3"/>
+<rect x="124" y="84" width="692" height="1032" rx="3" fill="none" stroke="#C09A3E" stroke-width="1.2"/>
+<text x="470" y="190" text-anchor="middle" font-family="Georgia,serif" font-size="26" letter-spacing="8" fill="#A97C28">${tp}</text>
+<line x1="330" y1="222" x2="610" y2="222" stroke="#C09A3E" stroke-width="2"/>
+${tit}
+<g transform="translate(0,0)"><clipPath id="c"><rect x="124" y="760" width="692" height="356"/></clipPath><g clip-path="url(#c)">
+<rect x="124" y="760" width="692" height="356" fill="#F3E9CF"/>
+<circle cx="560" cy="860" r="52" fill="#E3B65A" opacity=".9"/>
+<rect x="124" y="880" width="692" height="236" fill="url(#mar)"/>
+<path d="M124 930 q58 -22 116 0 t116 0 t116 0 t116 0 t116 0 t116 0 v186 h-692z" fill="#3B9690" opacity=".55"/>
+<path d="M124 990 q58 -22 116 0 t116 0 t116 0 t116 0 t116 0 t116 0 v126 h-692z" fill="#1F6F6B" opacity=".7"/>
+<path d="M124 1050 q58 -18 116 0 t116 0 t116 0 t116 0 t116 0 t116 0 v66 h-692z" fill="#14504D" opacity=".8"/>
+<path d="M124 880 L250 800 L330 860 L420 780 L520 880z" fill="#6C8F6A" opacity=".55"/></g></g>
+<text x="470" y="1086" text-anchor="middle" font-family="Georgia,serif" font-size="24" letter-spacing="7" fill="#FFFFFF" opacity=".92">PLATAFORMA CURSO</text>
+</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function capa(p){ return p.imagem_social || p.imagem_url || pcCapa(String(p.nome || '').replace(/\s*[—–-]\s*Plataforma Curso\s*$/i, ''), ehFerr(p) ? 'FERRAMENTA' : 'GUIA DIGITAL'); }
+function cartaoProd(p){
+  var nome = String(p.nome || '').replace(/\s*[—–-]\s*Plataforma Curso\s*$/i, '');
+  return '<a class="prod" href="/cursos?produto=' + p.id + '"><img src="' + esc(capa(p)) + '" alt="' + esc(nome) + '" loading="lazy" onerror="this.onerror=null;this.src=this.dataset.c" data-c="' + esc(pcCapa(nome, ehFerr(p) ? 'FERRAMENTA' : 'GUIA DIGITAL')) + '"><span>' + esc(nome) + '</span><b>' + Number(p.preco).toLocaleString('pt-PT') + ' Kz</b></a>';
+}
+async function pintarAncoras(){
+  if(!sb) return;
+  if(!vitrine){
+    var r = await sb.from('produtos').select('id,nome,tipo,preco,imagem_url,imagem_social,ficheiro_url,vendas_count').eq('ativo', true).eq('tipo', 'ebook').eq('genero', 'unissex');
+    vitrine = (r.data || []).sort(function(a, b){ return (Number(b.vendas_count) || 0) - (Number(a.vendas_count) || 0); });
+  }
+  var l = $('ancLivros'), f = $('ancFerr');
+  if(l) l.innerHTML = vitrine.filter(function(p){ return !ehFerr(p); }).slice(0, 3).map(cartaoProd).join('');
+  if(f) f.innerHTML = vitrine.filter(ehFerr).slice(0, 3).map(cartaoProd).join('');
+}
 function rodape(){
-  return '<section class="sec"><div class="links"><a href="/cursos">Livros e ferramentas</a><a href="/cursos?parte=cursos">Cursos</a></div></section>' +
+  return ancoras() + '<section class="sec"><div class="links"><a href="/cursos">Loja completa</a><a href="/cursos?parte=cursos">Cursos</a></div></section>' +
     '<div class="rodape">Plataforma Curso · <a href="https://wa.me/244958392006">WhatsApp</a> · <a href="/cursos?pagina=privacidade">Privacidade</a></div>';
 }
 function ligar(){
@@ -231,7 +291,7 @@ function ligar(){
   var p = $('btnPremio'); if(p) p.onclick = escolhaFinal;
   var k = $('btnCurso'); if(k) k.onclick = escolherCurso;
 }
-function desenhar(){ if(sessao) paginaConta(); else paginaVisitante(); $('btnConta').textContent = sessao ? 'Sair' : 'Entrar'; }
+function desenhar(){ if(sessao) paginaConta(); else paginaVisitante(); $('btnConta').textContent = sessao ? 'Sair' : 'Entrar'; pintarAncoras(); }
 
 /* ---------- ecrã de jogo ---------- */
 var parar = null;

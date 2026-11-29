@@ -4751,7 +4751,8 @@ async function renderLojaInfoprodutos(){
       <div data-pc-parte="loja">
       ${cfg.aberta === false
         ? `<section class="pc-sec"><div class="empty-state"><div class="ic">○</div>A loja está temporariamente fechada. <a href="${linkWhatsapp('Olá! Vim da Plataforma Curso.')}" target="_blank" rel="noopener">Fale connosco no WhatsApp</a>.</div></section>`
-        : `<section class="pc-sec" id="pcDestaque"><div class="pc-sec-cab"><h2>Os 3 mais procurados</h2><span>Comece por aqui</span></div><div class="pc-trilho" id="pcTrilho"><div class="pc-vazio">A carregar…</div></div><button type="button" class="pc-bt pc-bt-2" id="pcVerTodos" style="width:100%;margin-top:12px;">Ver todos os livros e ferramentas</button></section>
+        : `<section class="pc-sec" id="pcDestaque"><div class="pc-sec-cab"><h2>Livros</h2><span>Os 3 mais procurados</span></div><div class="pc-trilho" id="pcTrilho"><div class="pc-vazio">A carregar…</div></div><button type="button" class="pc-bt pc-bt-2" data-pc-vermais="livros" style="width:100%;margin-top:12px;">Ver mais livros</button></section>
+      <section class="pc-sec" id="pcDestaqueF"><div class="pc-sec-cab"><h2>Ferramentas</h2><span>Prontas a usar hoje</span></div><div class="pc-trilho" id="pcTrilhoF"><div class="pc-vazio">A carregar…</div></div><button type="button" class="pc-bt pc-bt-2" data-pc-vermais="ferramentas" style="width:100%;margin-top:12px;">Ver mais ferramentas</button></section>
       <section class="pc-sec" id="pcDiaWrap" style="display:none;"></section>
       <section class="pc-sec" id="pcProdutos" style="display:none;"><div class="pc-sec-cab"><h2>Prontos a usar hoje</h2><span id="pcConta"></span></div>
         <input type="search" class="pc-busca" id="pcBusca" placeholder="Procurar: caixa, currículo, costura, estudo…" aria-label="Procurar produtos">
@@ -4804,7 +4805,10 @@ async function renderLojaInfoprodutos(){
   };
   const bib = pcBibliotecaHTML(lista); if(bib){ const w = document.getElementById('pcBibWrap'); w.innerHTML = bib; }
   const trilho = document.getElementById('pcTrilho');
-  if(trilho){ trilho.innerHTML = individuais.slice(0, 3).map(p => pcCartao(p, cat.avaliacoes)).join('') || '<div class="pc-vazio">Novos produtos a caminho.</div>'; ligar(trilho); }
+  const ehFerr = p => ['Ferramenta', 'Kit'].includes(pcTipo(p));
+  const pintarTrilho = (el, arr) => { if(!el) return; el.innerHTML = arr.slice(0, 3).map(p => pcCartao(p, cat.avaliacoes)).join('') || '<div class="pc-vazio">Novos produtos a caminho.</div>'; ligar(el); };
+  pintarTrilho(trilho, individuais.filter(p => !ehFerr(p)));
+  pintarTrilho(document.getElementById('pcTrilhoF'), individuais.filter(ehFerr));
   // Oferta do dia: os 3 do combo do dia com o desconto real do combo
   const combo = lista.find(p => p.combo_do_dia && Array.isArray(p.combo_itens));
   const tres = combo ? combo.combo_itens.map(id => porId[id]).filter(Boolean) : [];
@@ -4822,19 +4826,23 @@ async function renderLojaInfoprodutos(){
   // Grelha com filtros por tema e procura
   const grelha = document.getElementById('pcGrelha'), filtros = document.getElementById('pcFiltros'), busca = document.getElementById('pcBusca');
   const cats = PC_CATS.filter(([id]) => id === 'todos' || individuais.some(p => pcCat(p) === id));
-  let catAtual = 'todos';
+  let catAtual = 'todos', tipoAtual = '';
   filtros.innerHTML = cats.map(([id, nome]) => `<button type="button" class="pc-chip ${id === 'todos' ? 'ativo' : ''}" data-pc-cat="${id}">${esc(nome)}</button>`).join('');
   const sem = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   const pintar = () => {
     const q = sem(busca.value).trim();
-    const f = individuais.filter(p => (catAtual === 'todos' || pcCat(p) === catAtual) && (!q || q.split(/\s+/).every(w => sem(p.nome + ' ' + (p.descricao || '')).includes(w))));
+    const f = individuais.filter(p => (!tipoAtual || (tipoAtual === 'ferramentas') === ehFerr(p)) && (catAtual === 'todos' || pcCat(p) === catAtual) && (!q || q.split(/\s+/).every(w => sem(p.nome + ' ' + (p.descricao || '')).includes(w))));
     grelha.innerHTML = f.map(p => pcCartao(p, cat.avaliacoes)).join('') || `<div class="pc-vazio" style="grid-column:1/-1;">Nada encontrado. <a href="${linkWhatsapp('Olá! Procuro na Plataforma Curso: ' + busca.value)}" target="_blank" rel="noopener">Diga-nos o que procura</a>.</div>`;
-    document.getElementById('pcConta').textContent = f.length + (f.length === 1 ? ' produto' : ' produtos');
+    document.getElementById('pcConta').textContent = f.length + (tipoAtual === 'livros' ? (f.length === 1 ? ' livro' : ' livros') : tipoAtual === 'ferramentas' ? (f.length === 1 ? ' ferramenta' : ' ferramentas') : (f.length === 1 ? ' produto' : ' produtos'));
+    const tt = document.querySelector('#pcProdutos .pc-sec-cab h2'); if(tt) tt.textContent = tipoAtual === 'livros' ? 'Todos os livros' : tipoAtual === 'ferramentas' ? 'Todas as ferramentas' : 'Prontos a usar hoje';
     ligar(grelha);
   };
   filtros.querySelectorAll('[data-pc-cat]').forEach(b => b.addEventListener('click', () => { catAtual = b.dataset.pcCat; filtros.querySelectorAll('.pc-chip').forEach(x => x.classList.toggle('ativo', x === b)); pintar(); }));
   let tBusca = null; busca.addEventListener('input', () => { clearTimeout(tBusca); tBusca = setTimeout(pintar, 180); });
   pintar();
+  const verMais = (tipo) => { tipoAtual = tipo; pintar(); const t = document.getElementById('pcProdutos'); if(t){ t.style.display = ''; t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } if(window.medirEvento) medirEvento('ver_mais_' + tipo); };
+  document.querySelectorAll('[data-pc-vermais]').forEach(b => b.addEventListener('click', () => verMais(b.dataset.pcVermais)));
+  try{ const v = new URLSearchParams(location.search).get('ver'); if(v === 'livros' || v === 'ferramentas') setTimeout(() => verMais(v), 200); }catch(_e){}
   if(produtoPendenteUrl){
     const alvo = lista.find(p => p.id === produtoPendenteUrl);
     produtoPendenteUrl = null;
