@@ -30,7 +30,7 @@ async function testarGemini(chave?: string) {
   const k = chave || await get('GEMINI_KEY');
   if (!k) return { ok: false, erro: 'Ainda não há chave guardada.' };
   for (const m of ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash']) {
-    const r = await fj(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: 'Responda só: OK' }] }] }) });
+    const r = await fj(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ parts: [{ text: 'Responda só: OK' }] }] }) });
     if (r.ok) return { ok: true, modelo: m };
     const msg = r.j?.error?.message || '';
     if (/API key not valid|API_KEY_INVALID|permission/i.test(msg)) return { ok: false, erro: 'A chave não é válida. Copie-a de novo.' };

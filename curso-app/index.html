@@ -8093,7 +8093,7 @@ async function renderChaveIA(container){
   const ok = e.ia && e.ia.gemini;
   container.innerHTML = `<div class="page-head"><h2>Chave da IA</h2><p>Usada para escrever livros, ferramentas e cursos com mais qualidade. Fica guardada no servidor e nunca volta a aparecer.</p></div>
     <div class="pcx-card"><h4>Google Gemini ${ok ? '<span style="color:#1F7A55">· ligada</span>' : '<span style="color:#C0392B">· por ligar</span>'}</h4>
-      <div class="field"><label>Cole aqui a chave (começa por AIza)</label><input type="password" autocomplete="off" id="ciaChave" placeholder="AIza..."></div>
+      <div class="field"><label>Cole aqui a chave (começa por AQ. ou AIza)</label><input type="password" autocomplete="off" id="ciaChave" placeholder="AQ..."></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-submit" id="ciaGuardar">Guardar e testar</button>${ok ? '<button class="icon-btn" id="ciaTestar">Testar de novo</button>' : ''}</div>
       <div id="ciaMsg" style="margin-top:10px;font-weight:700"></div></div>`;
   const msg = (t, bom) => { const m = container.querySelector('#ciaMsg'); m.textContent = t; m.style.color = bom ? '#1F7A55' : '#C0392B'; };
