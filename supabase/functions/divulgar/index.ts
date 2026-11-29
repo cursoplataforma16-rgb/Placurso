@@ -12,6 +12,7 @@ const G = 'https://graph.facebook.com/v21.0';
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info, x-cron', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const PROIBIDO = /dionuel|luanda|angola|johnlandia|kunica/i;
+const PARCEIROS = 'Crie a sua conta Visa em 7 minutos:\nBybit: https://www.bybit.com/cards/?ref=AGBWMZV&source=applet_invite\nBinance: https://www.binance.com/register?ref=758628538';
 
 async function get(n: string) { const { data } = await db.from('segredos').select('valor').eq('nome', n).maybeSingle(); return data?.valor || ''; }
 async function fj(url: string, init?: RequestInit) { const r = await fetch(url, init); let j: any = {}; try { j = await r.json(); } catch (_e) { /* */ } return { ok: r.ok, j }; }
@@ -116,6 +117,7 @@ async function criarPost(tipo: string, quando: Date, usados: Set<string>) {
   let texto = String(r.texto || '').trim(); if (!texto || PROIBIDO.test(texto + r.titulo_imagem + r.frase_imagem)) throw new Error('texto recusado pela verificação');
   texto = texto.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}]/gu, '');
   if (!texto.includes(i.link)) texto += `\n\n${i.link}`;
+  texto += `\n\n${PARCEIROS}`;
   const tit = String(r.titulo_imagem || i.titulo || '').trim() || i.titulo;
   const svg = cartao({ etiqueta: i.etiqueta, titulo: tit, frase: String(r.frase_imagem || ''), rodape: i.rodape, tema: temaDe(tit + ' ' + i.contexto) });
   const img = await png(svg);
