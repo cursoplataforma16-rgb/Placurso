@@ -29,13 +29,15 @@ async function fj(url: string, init?: RequestInit) { const r = await fetch(url, 
 async function testarGemini(chave?: string) {
   const k = chave || await get('GEMINI_KEY');
   if (!k) return { ok: false, erro: 'Ainda não há chave guardada.' };
-  for (const m of ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash']) {
+  let ultimo = '';
+  for (const m of ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite', 'gemini-flash-lite-latest']) {
     const r = await fj(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ parts: [{ text: 'Responda só: OK' }] }] }) });
     if (r.ok) return { ok: true, modelo: m };
     const msg = r.j?.error?.message || '';
     if (/API key not valid|API_KEY_INVALID|permission/i.test(msg)) return { ok: false, erro: 'A chave não é válida. Copie-a de novo.' };
+    ultimo = msg;
   }
-  return { ok: false, erro: 'A Google não respondeu. Tente de novo daqui a um minuto.' };
+  return { ok: false, erro: 'A Google não respondeu: ' + (ultimo || 'sem resposta').slice(0, 160) };
 }
 
 async function estado() {
