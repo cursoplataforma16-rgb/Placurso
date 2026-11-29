@@ -102,7 +102,10 @@ def main() -> None:
     if not inicio.exists():
         shutil.move(raiz, inicio)
     # A entrada é o Desafio do dia (jogos de 60 s); a loja e as aulas ficam em /cursos.
-    shutil.copy2(APP / "desafio.html", raiz)
+    # Receção (pedido do CEO, 24/11/2026): jogos com níveis, tentativas e formação; o Desafio do dia antigo fica em /jogos.
+    shutil.copy2(APP / "recepcao.html", raiz)
+    (PUBLIC / "jogos").mkdir(exist_ok=True)
+    shutil.copy2(APP / "desafio.html", PUBLIC / "jogos" / "index.html")
 
     home = inicio
     h = home.read_text(encoding="utf-8")

@@ -1646,6 +1646,7 @@ async function init(){
     if(currentAuthUser && currentUsuario && currentUsuario.id === currentAuthUser.id && event !== 'USER_UPDATED') return;
 
     if(currentAuthUser){
+      try{ const v = JSON.parse(localStorage.getItem('pc_volta') || 'null'); localStorage.removeItem('pc_volta'); if(v && v.url && Date.now() - v.t < 1800000 && /^\/[^/]/.test(v.url)){ location.replace(v.url); return; } }catch(_e){}
       loadOrCreateUsuario();
     } else {
       currentUsuario = null; 
@@ -2276,11 +2277,11 @@ const CEO_SECOES = [
   { id:'inicio', ic:'🏠', nome:'Início', itens:[['home','Visitantes']] },
   { id:'annan', ic:'🧠', nome:'ANNAN', itens:[['annan','ANNAN'], ['fases_annan','Fases do ANNAN'], ['pedidos_annan','Pedidos do ANNAN'], ['tarefas_annan','Tarefas do ANNAN'], ['bancada_annan','Bancada do ANNAN'], ['casa_annan','Casa do ANNAN'], ['apicurso','Cérebro'], ['midias','Biblioteca do atendente'], ['atendente','Atendente'], ['atendimento','Conversas']] },
   { id:'curso', ic:'🛒', nome:'Plataforma Curso', itens:[['produtos_ceo','Produtos e preços'], ['mentoria_ceo','Mentoria'], ['alunos_ceo','Alunos do ANNAN'], ['trabalhos_ceo','Trabalhos pagos'], ['livroscursos','Editar livros e cursos'], ['infoloja','Loja'], ['recebimentos','Recebimentos'], ['biblioteca','Ficheiros'], ['fabrica','Fábrica'], ['oportunidades','Oportunidades'], ['ferramentas','Ferramentas']] },
-  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['redes_ceo','Redes sociais']] },
+  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['redes_ceo','Redes sociais'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
   { id:'sistema', ic:'⚙️', nome:'Sistema', itens:[['membros','Membros'], ['continuidade','Cópias'], ['integracoes','Integrações'], ['hub','Tudo']] }
 ];
 function ceoGrupos(abasAnnan, escondidas){
-  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo'];
+  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo'];
   return CEO_SECOES.map(s => ({
     id: s.id, ic: s.ic, titulo: s.nome,
     itens: [...s.itens, ...(s.id === 'annan' ? (abasAnnan || []).map(a => ['aba_' + a.chave, a.titulo]) : [])]
@@ -2768,6 +2769,7 @@ async function renderCeoShell(){
   if(ceoTab === 'trabalhos_ceo') await renderTrabalhosCEO(content);
   if(ceoTab === 'visitantes') await renderVisitantesCEO(content);
   if(ceoTab === 'redes_ceo') await renderRedesCEO(content);
+  if(ceoTab === 'jogos_ceo') await renderJogosCEO(content);
   if(ceoTab === 'fases_annan') await renderFasesAnnan(content);
   if(ceoTab === 'pedidos_annan') await renderPedidosAnnan(content);
   if(ceoTab === 'tarefas_annan') await renderTarefasAnnan(content);
@@ -4460,7 +4462,8 @@ const PC_METODO_PAISES = 'Finlândia, Singapura, Japão, Coreia do Sul, Estónia
 function pcNum(n){ return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 function pcMetodoFaixa(m){
   if(!m || !(m.fontes > 0)) return '';
-  return `<div class="pc-mt-faixa"><div><b>${pcNum(m.fontes)}</b><span>fontes consultadas</span></div><div><b>${pcNum(m.institucionais)}</b><span>de universidades, governos e organismos internacionais</span></div><div><b>${pcNum((m.paises || 0))}+</b><span>países e organizações de referência</span></div></div>`;
+  const it = [[m.fontes, 'fontes consultadas', ''], [m.institucionais, 'de universidades, governos e organismos internacionais', ''], [m.paises, 'países e organizações de referência', '+']].filter(x => Number(x[0]) > 0);
+  return `<div class="pc-mt-faixa">${it.map(x => `<div><b>${pcNum(x[0])}${x[2]}</b><span>${x[1]}</span></div>`).join('')}</div>`;
 }
 function pcMetodoHTML(m){
   const orgs = (m && Array.isArray(m.orgs) ? m.orgs : []).slice(0, 10);
@@ -4544,7 +4547,7 @@ function pcEstilos(){ if(document.getElementById('pcCss')) return; const st = do
 .pc-hero-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:520px;}
 .pc-bt{display:block;text-align:center;padding:14px 10px;border-radius:12px;font-weight:800;font-size:15px;text-decoration:none;border:0;cursor:pointer;}
 .pc-bt-1,.pc-bt-1:visited{background:linear-gradient(135deg,#1B8A83,#2F6FDE);color:#fff !important;box-shadow:0 12px 26px -12px rgba(27,138,131,.8);}
-.pc-bt-2{background:#fff;color:#14284B;border:1.5px solid rgba(20,40,75,.18);}
+.pc-bt-2,.pc-bt-2:link,.pc-bt-2:visited{background:#fff !important;color:#14284B !important;border:2px solid #14284B !important;}
 .pc-confia{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 0;font-size:12.5px;color:var(--linho-dim);}
 .pc-confia span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#2AA39B;margin-right:6px;vertical-align:middle;}
 .pc-sec{max-width:1080px;margin:0 auto;padding:18px 16px 4px;}
@@ -8080,6 +8083,25 @@ async function renderRedesCEO(container){
     const r = await redesChamar({ acao:'publicar', texto:container.querySelector('#rd_texto').value, imagem_url:container.querySelector('#rd_img').value, redes });
     container.querySelector('#rd_res').textContent = r.erro ? r.erro : Object.entries(r.resultado || {}).map(([k, v]) => k + ': ' + v).join(' · ');
   });
+}
+
+// ---- Jogos da receção: pagamentos de tentativas/cursos e prémios ----
+async function renderJogosCEO(container, acao, id){
+  container.innerHTML = '<div class="loading-screen">A carregar…</div>';
+  const { data: d, error } = await sb.rpc('jogo_ceo', { p_acao: acao || 'ver', p_id: id || null });
+  if(error || !d || d.erro){ container.innerHTML = `<p class="pcx-muted">${esc((error && error.message) || (d && d.erro) || 'Erro')}</p>`; return; }
+  const pend = (d.pagamentos || []).filter(p => p.estado === 'pendente');
+  const met = { multicaixa:'Multicaixa Express', binance:'Binance Pay', bybit:'Bybit Pay' };
+  const linha = p => `<div class="pcx-card" style="margin-bottom:8px"><b>${esc(p.email || 'Jogador')}</b> · ${p.tipo === 'curso' ? 'Curso: ' + esc(p.produto || '') : '+7 tentativas'}<br>
+    <span class="pcx-muted">${esc(met[p.metodo] || p.metodo)} · ${Number(p.valor_kz).toLocaleString('pt-PT')} Kz / US$ ${Number(p.valor_usd).toFixed(2)} · ref.: ${esc(p.referencia || '-')} · ${esc(new Date(p.criado_em).toLocaleString('pt-PT'))}</span>
+    ${p.comprovativo ? `<br><button class="icon-btn" data-comp="${escAttr(p.comprovativo)}" style="margin-top:6px">Ver comprovativo</button>` : ''}
+    ${p.estado === 'pendente' ? `<div style="display:flex;gap:8px;margin-top:8px"><button class="btn-submit" data-jc="confirmar" data-id="${p.id}">Confirmar</button><button class="icon-btn" data-jc="recusar" data-id="${p.id}">Recusar</button></div>` : `<div class="pcx-muted" style="margin-top:4px">${p.estado === 'confirmado' ? 'Confirmado' : 'Recusado'}</div>`}</div>`;
+  container.innerHTML = `<div class="page-head"><h2>Jogos: pagamentos e prémios</h2><p>${d.jogadores} jogadores com conta · ${d.convites} amigos convidados. Confirme só depois de ver o dinheiro na conta.</p></div>
+    <h4 style="margin:10px 0">Por confirmar (${pend.length})</h4>${pend.length ? pend.map(linha).join('') : '<p class="pcx-muted">Nada por confirmar.</p>'}
+    <h4 style="margin:16px 0 10px">Prémios do nível 5</h4>${(d.premios || []).length ? d.premios.map(p => `<div class="pcx-card" style="margin-bottom:8px"><b>${esc(p.email || '')}</b> · ${esc(p.nome || '')}<br><span class="pcx-muted">${p.estado === 'entregue' ? 'Entregue' : 'Por entregar: envie o ficheiro para este e-mail'}</span>${p.estado === 'entregue' ? '' : `<div style="margin-top:8px"><button class="btn-submit" data-jc="entregue" data-id="${p.id}">Marcar entregue</button></div>`}</div>`).join('') : '<p class="pcx-muted">Ainda ninguém chegou ao nível 5.</p>'}
+    <h4 style="margin:16px 0 10px">Histórico</h4>${(d.pagamentos || []).filter(p => p.estado !== 'pendente').slice(0, 20).map(linha).join('') || '<p class="pcx-muted">Sem histórico.</p>'}`;
+  container.querySelectorAll('[data-jc]').forEach(b => b.addEventListener('click', () => renderJogosCEO(container, b.dataset.jc, Number(b.dataset.id))));
+  container.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', async () => { const r = await sb.storage.from('curso-comprovativos').createSignedUrl(b.dataset.comp, 600); if(r.data && r.data.signedUrl) window.open(r.data.signedUrl, '_blank'); else showToast('Não abriu'); }));
 }
 async function renderVisitantesCEO(container, dias = 7, marca = ''){
   container.innerHTML = '<div class="loading-screen">A carregar visitantes…</div>';
