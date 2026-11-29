@@ -4,7 +4,8 @@ const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SRK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const db = createClient(URL_, SRK, { auth: { persistSession: false } });
-const CALLBACK = `${URL_}/functions/v1/redes`;
+const CALLBACK = `${URL_}/functions/v1/redes`; // Meta (já registado)
+const CALLBACK_SITE = 'https://placurso.netlify.app/api/redes'; // TikTok e Google: domínio do site
 const SITE = 'https://placurso.netlify.app';
 const CEOS = ['johnjunior.tchek@gmail.com', 'belcianycosmedionisio@gmail.com'];
 const PERMITIDOS = ['META_APP_ID', 'META_APP_SECRET', 'TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET', 'YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'GEMINI_KEY'];
@@ -44,7 +45,8 @@ async function estado() {
   const tem = async (n: string) => !!(await get(n));
   const { data: tk } = await db.from('tiktok_conta').select('nome,expira_em,ultimo_resultado').eq('id', 1).maybeSingle();
   return {
-    redirect_uri: CALLBACK,
+    redirect_uri: CALLBACK, redirect_uri_site: CALLBACK_SITE,
+    verificacoes: ((await db.from('segredos').select('nome').like('nome', 'VERIF:%')).data || []).map((x: any) => x.nome.slice(6)),
     chaves: { meta: (await tem('META_APP_ID')) && (await tem('META_APP_SECRET')), tiktok: (await tem('TIKTOK_CLIENT_KEY')) && (await tem('TIKTOK_CLIENT_SECRET')), youtube: (await tem('YOUTUBE_CLIENT_ID')) && (await tem('YOUTUBE_CLIENT_SECRET')) },
     ia: { gemini: await tem('GEMINI_KEY') },
     facebook: { ligado: await tem('META_PAGE_TOKEN'), nome: await get('META_PAGE_NOME') },
@@ -64,11 +66,11 @@ async function login(rede: string) {
   }
   if (rede === 'tiktok') {
     const k = await get('TIKTOK_CLIENT_KEY'); if (!k) return { erro: 'Falta a Client key do TikTok.' };
-    return { url: `https://www.tiktok.com/v2/auth/authorize/?client_key=${k}&scope=user.info.basic,video.publish,video.upload&response_type=code&redirect_uri=${encodeURIComponent(CALLBACK)}&state=${st}` };
+    return { url: `https://www.tiktok.com/v2/auth/authorize/?client_key=${k}&scope=user.info.basic,video.publish,video.upload&response_type=code&redirect_uri=${encodeURIComponent(CALLBACK_SITE)}&state=${st}` };
   }
   if (rede === 'youtube') {
     const id = await get('YOUTUBE_CLIENT_ID'); if (!id) return { erro: 'Falta o ID de cliente do Google.' };
-    return { url: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${id}&redirect_uri=${encodeURIComponent(CALLBACK)}&response_type=code&access_type=offline&prompt=consent&state=${st}&scope=${encodeURIComponent('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly')}` };
+    return { url: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${id}&redirect_uri=${encodeURIComponent(CALLBACK_SITE)}&response_type=code&access_type=offline&prompt=consent&state=${st}&scope=${encodeURIComponent('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly')}` };
   }
   return { erro: 'Rede desconhecida.' };
 }
@@ -95,7 +97,7 @@ async function callback(url: URL) {
       return fim('meta ligado');
     }
     if (rede === 'tiktok') {
-      const body = new URLSearchParams({ client_key: await get('TIKTOK_CLIENT_KEY'), client_secret: await get('TIKTOK_CLIENT_SECRET'), code, grant_type: 'authorization_code', redirect_uri: CALLBACK });
+      const body = new URLSearchParams({ client_key: await get('TIKTOK_CLIENT_KEY'), client_secret: await get('TIKTOK_CLIENT_SECRET'), code, grant_type: 'authorization_code', redirect_uri: CALLBACK_SITE });
       const t = await fj('https://open.tiktokapis.com/v2/oauth/token/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       if (!t.j.access_token) return fim('TikTok: ' + (t.j.error_description || t.j.error || 'sem token'));
       const u = await fj('https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name,avatar_url', { headers: { Authorization: 'Bearer ' + t.j.access_token } });
@@ -104,7 +106,7 @@ async function callback(url: URL) {
       return fim('tiktok ligado');
     }
     if (rede === 'youtube') {
-      const body = new URLSearchParams({ code, client_id: await get('YOUTUBE_CLIENT_ID'), client_secret: await get('YOUTUBE_CLIENT_SECRET'), redirect_uri: CALLBACK, grant_type: 'authorization_code' });
+      const body = new URLSearchParams({ code, client_id: await get('YOUTUBE_CLIENT_ID'), client_secret: await get('YOUTUBE_CLIENT_SECRET'), redirect_uri: CALLBACK_SITE, grant_type: 'authorization_code' });
       const t = await fj('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       if (!t.j.refresh_token) return fim('YouTube: ' + (t.j.error_description || 'sem token (remova o acesso em myaccount.google.com/permissions e tente de novo)'));
       await set('YT_REFRESH', t.j.refresh_token);
@@ -196,9 +198,43 @@ async function tiktokEstado(pid: string) {
   return { estado: r.j?.data?.status || '', motivo: r.j?.data?.fail_reason || r.j?.error?.message || '' };
 }
 
+
+// ---------- YouTube: envio de vídeo (Shorts) pela API oficial ----------
+async function ytToken(): Promise<string> {
+  const rt = await get('YT_REFRESH'); if (!rt) return '';
+  const body = new URLSearchParams({ client_id: await get('YOUTUBE_CLIENT_ID'), client_secret: await get('YOUTUBE_CLIENT_SECRET'), refresh_token: rt, grant_type: 'refresh_token' });
+  const t = await fj('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  return t.j.access_token || '';
+}
+async function youtubePublicar(b: any) {
+  const tk = await ytToken(); if (!tk) return { erro: 'YouTube não ligado.' };
+  const priv = ['public', 'unlisted', 'private'].includes(b.privacidade) ? b.privacidade : '';
+  if (!priv) return { erro: 'Escolha quem pode ver o vídeo.' };
+  const caminho = String(b.caminho || ''); if (!caminho) return { erro: 'Falta o vídeo.' };
+  const dl = await db.storage.from('curso-vitrine').download(caminho);
+  if (dl.error || !dl.data) return { erro: 'Não consegui ler o vídeo.' };
+  const bytes = new Uint8Array(await dl.data.arrayBuffer());
+  if (bytes.length > 60 * 1024 * 1024) return { erro: 'O vídeo passa de 60 MB.' };
+  const meta = { snippet: { title: String(b.titulo || 'Plataforma Curso').slice(0, 100), description: String(b.descricao || '').slice(0, 4900), categoryId: '27' }, status: { privacyStatus: priv, selfDeclaredMadeForKids: false } };
+  const ini = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'video/*', 'X-Upload-Content-Length': String(bytes.length) }, body: JSON.stringify(meta) });
+  const loc = ini.headers.get('location');
+  if (!loc) { let m = ''; try { m = (await ini.json())?.error?.message || ''; } catch (_e) { /* */ } return { erro: 'O YouTube recusou: ' + m }; }
+  const up = await fetch(loc, { method: 'PUT', headers: { 'Content-Type': 'video/*', 'Content-Length': String(bytes.length) }, body: bytes });
+  let j: any = {}; try { j = await up.json(); } catch (_e) { /* */ }
+  if (!up.ok || !j.id) return { erro: 'O envio falhou: ' + (j?.error?.message || up.status) };
+  await db.from('posts_social').insert({ origem: 'painel_youtube', titulo: meta.snippet.title, texto: meta.snippet.description, estado: 'publicado', publicado_em: new Date().toISOString(), externo: { youtube_id: j.id, privacidade: j.status?.privacyStatus } });
+  return { ok: true, id: j.id, url: 'https://youtube.com/shorts/' + j.id, privacidade: j.status?.privacyStatus };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const url = new URL(req.url);
+  const vf = url.pathname.match(/\/verificar\/((?:tiktok|google)[A-Za-z0-9._-]*)$/);
+  if (req.method === 'GET' && vf) {
+    const v = await get('VERIF:' + vf[1]);
+    if (!v) return new Response('Not found', { status: 404 });
+    return new Response(v, { headers: { 'Content-Type': vf[1].endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8' } });
+  }
   if (req.method === 'GET' && (url.searchParams.get('code') || url.searchParams.get('error'))) return await callback(url);
   if (req.method !== 'POST') return J({ erro: 'metodo' }, 405);
   if (!(await ceo(req))) return J({ erro: 'Só o CEO pode usar esta função.' }, 403);
@@ -221,6 +257,12 @@ Deno.serve(async (req) => {
     return J({ ok: true });
   }
   if (a === 'publicar') return J(await publicar(b));
+  if (a === 'verificacao_guardar') {
+    const f = String(b.ficheiro || '').trim().split('/').pop() || '', c = String(b.conteudo || '').trim();
+    if (!/^(tiktok|google)[A-Za-z0-9._-]+\.(txt|html)$/.test(f) || !c || c.length > 2000) return J({ erro: 'Nome do ficheiro ou conteúdo inválido.' }, 400);
+    await set('VERIF:' + f, c); return J({ ok: true, url: 'https://placurso.netlify.app/' + f });
+  }
+  if (a === 'youtube_publicar') return J(await youtubePublicar(b));
   if (a === 'tiktok_criador') return J(await tiktokCriador());
   if (a === 'tiktok_publicar') return J(await tiktokPublicar(b));
   if (a === 'tiktok_estado') return J(await tiktokEstado(String(b.publish_id || '')));

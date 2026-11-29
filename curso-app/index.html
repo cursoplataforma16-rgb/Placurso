@@ -2278,11 +2278,11 @@ const CEO_SECOES = [
   { id:'inicio', ic:'🏠', nome:'Início', itens:[['home','Visitantes']] },
   { id:'annan', ic:'🧠', nome:'ANNAN', itens:[['annan','ANNAN'], ['fases_annan','Fases do ANNAN'], ['pedidos_annan','Pedidos do ANNAN'], ['tarefas_annan','Tarefas do ANNAN'], ['bancada_annan','Bancada do ANNAN'], ['casa_annan','Casa do ANNAN'], ['apicurso','Cérebro'], ['midias','Biblioteca do atendente'], ['atendente','Atendente'], ['atendimento','Conversas']] },
   { id:'curso', ic:'🛒', nome:'Plataforma Curso', itens:[['produtos_ceo','Produtos e preços'], ['mentoria_ceo','Mentoria'], ['alunos_ceo','Alunos do ANNAN'], ['trabalhos_ceo','Trabalhos pagos'], ['livroscursos','Editar livros e cursos'], ['infoloja','Loja'], ['recebimentos','Recebimentos'], ['biblioteca','Ficheiros'], ['fabrica','Fábrica'], ['oportunidades','Oportunidades'], ['ferramentas','Ferramentas']] },
-  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['redes_ceo','Redes sociais'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
+  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['redes_ceo','Redes sociais'], ['aprovacao_apps','Aprovação das apps'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
   { id:'sistema', ic:'⚙️', nome:'Sistema', itens:[['chave_ia','Chave da IA'], ['membros','Membros'], ['continuidade','Cópias'], ['integracoes','Integrações'], ['hub','Tudo']] }
 ];
 function ceoGrupos(abasAnnan, escondidas){
-  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia'];
+  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia', 'aprovacao_apps'];
   return CEO_SECOES.map(s => ({
     id: s.id, ic: s.ic, titulo: s.nome,
     itens: [...s.itens, ...(s.id === 'annan' ? (abasAnnan || []).map(a => ['aba_' + a.chave, a.titulo]) : [])]
@@ -2771,6 +2771,7 @@ async function renderCeoShell(){
   if(ceoTab === 'visitantes') await renderVisitantesCEO(content);
   if(ceoTab === 'redes_ceo') await renderRedesCEO(content);
   if(ceoTab === 'chave_ia') await renderChaveIA(content);
+  if(ceoTab === 'aprovacao_apps') renderAprovacaoApps(content);
   if(ceoTab === 'jogos_ceo') await renderJogosCEO(content);
   if(ceoTab === 'fases_annan') await renderFasesAnnan(content);
   if(ceoTab === 'pedidos_annan') await renderPedidosAnnan(content);
@@ -8033,8 +8034,17 @@ async function renderRedesCEO(container){
   container.innerHTML = `
     <div class="page-head"><h2>Redes sociais</h2><p>Ligue uma vez e publique daqui. As chaves ficam guardadas no servidor e nunca voltam a aparecer no ecrã.</p></div>
     ${msg ? `<div class="pcx-card" style="margin-bottom:12px"><b>${esc(msg)}</b></div>` : ''}
-    <div class="pcx-card" style="margin-bottom:12px"><h4>Endereço de regresso (copie e cole nas três redes)</h4>
-      <div style="display:flex;gap:6px"><input readonly id="rd_uri" value="${escAttr(e.redirect_uri)}" style="flex:1"><button class="icon-btn" id="rd_uri_cp">Copiar</button></div></div>
+    <div class="pcx-card" style="margin-bottom:12px"><h4>Endereços de regresso</h4>
+      <label class="pcx-muted">Facebook e Instagram (Meta)</label>
+      <div style="display:flex;gap:6px;margin-bottom:8px"><input readonly value="${escAttr(e.redirect_uri)}" style="flex:1"><button class="icon-btn" data-copiar="${escAttr(e.redirect_uri)}">Copiar</button></div>
+      <label class="pcx-muted">TikTok e YouTube (Google)</label>
+      <div style="display:flex;gap:6px"><input readonly value="${escAttr(e.redirect_uri_site)}" style="flex:1"><button class="icon-btn" data-copiar="${escAttr(e.redirect_uri_site)}">Copiar</button></div></div>
+    <div class="pcx-card" style="margin-bottom:12px"><h4>Verificar o domínio do site (TikTok e Google)</h4>
+      <p class="pcx-muted">Quando a TikTok ou a Google lhe der um ficheiro de verificação, escreva aqui o nome do ficheiro e cole o texto que está dentro dele.</p>
+      <div class="field"><label>Nome do ficheiro</label><input id="vfNome" placeholder="ex.: tiktokAbC123.txt ou google1a2b3c.html"></div>
+      <div class="field"><label>Texto dentro do ficheiro</label><textarea id="vfTexto" rows="2" placeholder="ex.: tiktok-developers-site-verification=..."></textarea></div>
+      <button class="btn-submit" id="vfGuardar">Pôr no site</button><div id="vfMsg" style="margin-top:8px;font-weight:700"></div>
+      ${(e.verificacoes || []).length ? '<p class="pcx-muted" style="margin-top:8px">No site: ' + e.verificacoes.map(f => `<a href="/${escAttr(f)}" target="_blank" rel="noopener">${esc(f)}</a>`).join(' · ') + '</p>' : ''}</div>
     <div class="pcx-card" style="margin-bottom:12px"><h4>Facebook e Instagram (Meta)${e.chaves.meta ? ' · chaves guardadas' : ''}</h4>
       ${campo('META_APP_ID', 'ID da app', 'Cole o ID da app')}${campo('META_APP_SECRET', 'Chave secreta da app', 'Cole a chave secreta')}</div>
     ${cartao('meta', 'Facebook', e.facebook, e.chaves.meta)}
@@ -8046,13 +8056,25 @@ async function renderRedesCEO(container){
     <div class="pcx-card" style="margin-bottom:12px"><h4>YouTube${e.chaves.youtube ? ' · chaves guardadas' : ''}</h4>
       ${campo('YOUTUBE_CLIENT_ID', 'ID de cliente (Google)', 'Cole o ID de cliente')}${campo('YOUTUBE_CLIENT_SECRET', 'Segredo do cliente', 'Cole o segredo')}</div>
     ${cartao('youtube', 'YouTube', e.youtube, e.chaves.youtube)}
+    ${e.youtube.ligado ? `<div class="pcx-card" style="margin-bottom:12px"><h4>Publicar vídeo no YouTube</h4>
+      <div class="field"><label>Vídeo (vertical e até 3 min fica como Short)</label><input type="file" id="ytVideo" accept="video/*"></div>
+      <div class="field"><label>Título</label><input id="ytTitulo" maxlength="100" placeholder="Título do vídeo"></div>
+      <div class="field"><label>Descrição</label><textarea id="ytDesc" rows="3" placeholder="Descrição e link do site"></textarea></div>
+      <div class="field"><label>Quem pode ver</label><select id="ytPriv"><option value="">Escolha…</option><option value="public">Público</option><option value="unlisted">Não listado</option><option value="private">Privado</option></select></div>
+      <button class="btn-submit" id="ytPublicar">Publicar no YouTube</button><div id="ytMsg" style="margin-top:8px;font-weight:700"></div></div>` : ''}
     <div class="pcx-card"><h4>Publicar agora</h4>
       <div class="field"><label>Texto</label><textarea id="rd_texto" rows="4" placeholder="Escreva a publicação"></textarea></div>
       <div class="field"><label>Endereço da imagem (obrigatório no Instagram)</label><input id="rd_img" placeholder="https://..."></div>
       <label style="display:block;margin:6px 0"><input type="checkbox" id="rd_fb" checked> Facebook</label>
       <label style="display:block;margin:6px 0"><input type="checkbox" id="rd_ig" ${e.instagram.ligado ? 'checked' : ''}> Instagram</label>
       <button class="btn-submit" id="rd_pub" style="margin-top:8px">Publicar</button><div id="rd_res" class="pcx-muted" style="margin-top:8px"></div></div>`;
-  container.querySelector('#rd_uri_cp').addEventListener('click', async () => { try{ await navigator.clipboard.writeText(e.redirect_uri); showToast('Copiado ✓'); }catch(_e){ prompt('Copie:', e.redirect_uri); } });
+  container.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', async () => { const t = b.dataset.copiar; try{ await navigator.clipboard.writeText(t); showToast('Copiado ✓'); }catch(_e){ prompt('Copie:', t); } }));
+  container.querySelector('#vfGuardar').addEventListener('click', async () => {
+    const m = container.querySelector('#vfMsg');
+    const r = await redesChamar({ acao:'verificacao_guardar', ficheiro:container.querySelector('#vfNome').value, conteudo:container.querySelector('#vfTexto').value });
+    if(r.ok){ m.style.color = '#1F7A55'; m.innerHTML = 'Já está no site: <a href="' + escAttr(r.url) + '" target="_blank" rel="noopener">' + esc(r.url) + '</a>. Volte à TikTok ou à Google e toque em Verificar.'; }
+    else { m.style.color = '#C0392B'; m.textContent = r.erro || 'Falhou.'; }
+  });
   container.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', async () => {
     const n = b.dataset.g, i = container.querySelector('#rd_' + n); if(!i.value.trim()) return showToast('Cole o valor primeiro');
     const r = await redesChamar({ acao:'guardar', nome:n, valor:i.value.trim() }); if(r.ok){ i.value = ''; showToast('Guardado ✓'); renderRedesCEO(container); } else showToast(r.erro || 'Falhou');
@@ -8061,6 +8083,19 @@ async function renderRedesCEO(container){
     const r = await redesChamar({ acao:'login', rede:b.dataset.login }); if(r.url) location.href = r.url; else showToast(r.erro || 'Falhou');
   }));
   container.querySelectorAll('[data-des]').forEach(b => b.addEventListener('click', async () => { await redesChamar({ acao:'desligar', rede:b.dataset.des }); renderRedesCEO(container); }));
+  container.querySelector('#ytPublicar')?.addEventListener('click', async (ev) => {
+    const m = container.querySelector('#ytMsg'), f = container.querySelector('#ytVideo').files[0];
+    const msg = (t, bom) => { m.textContent = t; m.style.color = bom ? '#1F7A55' : '#C0392B'; };
+    if(!f) return msg('Escolha o vídeo.'); if(!container.querySelector('#ytPriv').value) return msg('Escolha quem pode ver.');
+    ev.target.disabled = true; msg('A enviar o vídeo…', true);
+    const caminho = `youtube/${Date.now()}.${(f.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+    const up = await sb.storage.from('curso-vitrine').upload(caminho, f, { contentType: f.type || 'video/mp4' });
+    if(up.error){ ev.target.disabled = false; return msg('Falhou o envio: ' + up.error.message); }
+    const r = await redesChamar({ acao:'youtube_publicar', caminho, titulo:container.querySelector('#ytTitulo').value, descricao:container.querySelector('#ytDesc').value, privacidade:container.querySelector('#ytPriv').value });
+    ev.target.disabled = false;
+    if(r.ok){ m.style.color = '#1F7A55'; m.innerHTML = 'Enviado ✓ <a href="' + escAttr(r.url) + '" target="_blank" rel="noopener">Ver no YouTube</a>' + (r.privacidade === 'private' && container.querySelector('#ytPriv').value !== 'private' ? ' (o YouTube deixa-o privado até a app passar na auditoria)' : ''); }
+    else msg(r.erro || 'Falhou.');
+  });
   container.querySelector('#ttAbrir')?.addEventListener('click', () => tiktokFormulario(container.querySelector('#ttForm')));
   container.querySelector('#rd_pub').addEventListener('click', async () => {
     const redes = [container.querySelector('#rd_fb').checked && 'facebook', container.querySelector('#rd_ig').checked && 'instagram'].filter(Boolean);
@@ -8155,6 +8190,56 @@ async function tiktokFormulario(box){
     msg('Ainda a processar no TikTok. Veja o perfil daqui a pouco.', true);
   });
   atualizar();
+}
+
+// Textos prontos para os pedidos de aprovação (em inglês, como as plataformas pedem)
+const APROVACAO = [
+  { rede:'TikTok (developers.tiktok.com)', passos:'1) Verifique o site: em URL properties escolha "URL prefix", escreva https://placurso.netlify.app/ , descarregue o ficheiro e ponha-o no site pelo cartão "Verificar o domínio" em Redes sociais. 2) Preencha os campos abaixo. 3) Grave o vídeo de demonstração (roteiro no fim). 4) Submit for review. Depois de aprovada, peça a auditoria de "Direct Post" para publicar em público.', campos:[
+    ['App name', 'Plataforma Curso'],
+    ['Category', 'Education'],
+    ['Description', 'Plataforma Curso publishes its own short educational videos to its official TikTok account from its admin panel.'],
+    ['Terms of Service URL', 'https://placurso.netlify.app/termos-curso.html'],
+    ['Privacy Policy URL', 'https://placurso.netlify.app/privacidade-curso.html'],
+    ['Web/Desktop URL', 'https://placurso.netlify.app/'],
+    ['Redirect URI (Login Kit)', 'https://placurso.netlify.app/api/redes'],
+    ['Products', 'Login Kit, Content Posting API (Direct Post on)'],
+    ['Scopes', 'user.info.basic, video.publish, video.upload'],
+    ['Explain how each product and scope works in your app', 'Plataforma Curso is an online education platform. Only our own team uses this integration, from a private admin panel protected by login. Login Kit: the administrator connects the official Plataforma Curso TikTok account once; we store only the open_id, display name, avatar and tokens on our server. user.info.basic: we show the connected account name and avatar so the team always knows where the video will be posted. video.publish and video.upload: the team selects a video it created, writes the caption, chooses who can view it from the privacy options returned by creator_info, chooses whether comments, Duet and Stitch are allowed, discloses commercial content when applicable, sees a preview and the Music Usage Confirmation, and only then presses Publish. Nothing is posted automatically or without a person confirming. Users can disconnect at any time in the panel, which deletes the tokens.'],
+    ['Demo video script', '1) Open https://placurso.netlify.app/cursos?entrar=1 and log in to the admin panel. 2) Marketing > Redes sociais: show the TikTok card and tap "Entrar e ligar". 3) Show the TikTok authorization screen and accept. 4) Back in the panel, show "ligado" with the account name. 5) Tap "Preparar publicação": show the account name and avatar, pick a video (preview appears), write a caption, choose who can view it (no default), show the comments/Duet/Stitch options and the commercial content disclosure, show the Music Usage Confirmation text. 6) Tap "Publicar no TikTok" and show the success message. 7) Open the TikTok app and show the posted video. 8) Back in the panel, tap "Desligar".'],
+  ]},
+  { rede:'Facebook e Instagram (developers.facebook.com)', passos:'Para publicar só nas suas próprias contas, basta pôr a app em modo "Publicado" (Live): no topo da app, mude o interruptor. Para isso, a app tem de ter preenchidos: política de privacidade, eliminação de dados, ícone e categoria (valores abaixo). Revisão da Meta e Verificação da Empresa só são precisas se, no futuro, a app gerir páginas de outras pessoas; nesse caso use as justificações abaixo.', campos:[
+    ['Privacy Policy URL', 'https://placurso.netlify.app/privacidade-curso.html'],
+    ['Terms of Service URL', 'https://placurso.netlify.app/termos-curso.html'],
+    ['User data deletion (instructions URL)', 'https://placurso.netlify.app/privacidade-curso.html#redes'],
+    ['App domain', 'placurso.netlify.app'],
+    ['Category', 'Education'],
+    ['Valid OAuth Redirect URI', 'https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes'],
+    ['pages_manage_posts / pages_read_engagement / pages_show_list', 'Our team publishes its own educational posts (text and image) to the official Plataforma Curso Facebook Page from our private admin panel. pages_show_list is used to find the Page the administrator chose, pages_read_engagement to read the Page name, and pages_manage_posts to publish the post the team wrote and confirmed. Nothing is posted without a person pressing Publish.'],
+    ['instagram_basic / instagram_content_publish', 'The same admin panel publishes the team\'s own image posts to the official Plataforma Curso Instagram professional account linked to the Page. instagram_basic reads the account username to show which account is connected; instagram_content_publish publishes the image and caption the team confirmed.'],
+    ['business_management', 'Needed to list the Page and the linked Instagram professional account owned by our business portfolio during the one-time connection.'],
+    ['Screencast script', '1) Log in to https://placurso.netlify.app/cursos?entrar=1. 2) Marketing > Redes sociais: tap "Entrar e ligar" on Facebook, accept the permissions, pick the Page and the Instagram account. 3) Show "ligado" for Facebook and Instagram. 4) In "Publicar agora" write a text, paste an image URL, keep Facebook and Instagram checked and tap Publicar. 5) Show the post on the Page and on Instagram.'],
+  ]},
+  { rede:'YouTube (console.cloud.google.com)', passos:'1) Ecrã de consentimento OAuth: preencha os valores abaixo. 2) Domínio autorizado placurso.netlify.app: verifique-o na Google Search Console (propriedade "Prefixo do URL"; método "Ficheiro HTML"; ponha o ficheiro no site pelo cartão "Verificar o domínio"). 3) Toque em "Publicar app" (Em produção) e depois "Preparar para verificação", com as justificações e o vídeo abaixo. 4) Para os vídeos ficarem públicos, preencha também a auditoria da API do YouTube: https://support.google.com/youtube/contact/yt_api_form (até lá, o YouTube deixa os envios como privados).', campos:[
+    ['App name', 'Plataforma Curso'],
+    ['User support email', 'cursoplataforma16@gmail.com'],
+    ['Application home page', 'https://placurso.netlify.app/'],
+    ['Privacy policy', 'https://placurso.netlify.app/privacidade-curso.html'],
+    ['Terms of service', 'https://placurso.netlify.app/termos-curso.html'],
+    ['Authorized domain', 'placurso.netlify.app'],
+    ['Authorized redirect URI (Web client)', 'https://placurso.netlify.app/api/redes'],
+    ['Scopes', 'https://www.googleapis.com/auth/youtube.upload, https://www.googleapis.com/auth/youtube.readonly'],
+    ['Scope justification', 'Plataforma Curso is an online education platform. Only our own team uses this integration, from a private admin panel. youtube.upload is used to upload short educational videos that our team created to our own official YouTube channel, with the title, description and visibility the team chooses before pressing Publish. youtube.readonly is used only to read the connected channel name so the team can confirm which channel is connected. We do not access other users\' channels, analytics or private data.'],
+    ['Demo video script', '1) Show the consent screen app name and the home page https://placurso.netlify.app/. 2) Log in to the admin panel, Marketing > Redes sociais, tap "Entrar e ligar" on YouTube, show the Google consent screen with the scopes in the browser address bar (client ID visible) and accept. 3) Show "ligado" with the channel name. 4) In "Publicar vídeo no YouTube" choose a video, write the title and description, choose visibility and tap Publicar. 5) Open the video on YouTube.'],
+  ]},
+];
+function renderAprovacaoApps(container){
+  container.innerHTML = `<div class="page-head"><h2>Aprovação das apps</h2><p>Textos prontos para sair do modo de teste. Toque em Copiar e cole no campo com o mesmo nome.</p></div>` +
+    APROVACAO.map((g, gi) => `<div class="pcx-card" style="margin-bottom:12px"><h4>${esc(g.rede)}</h4><p class="pcx-muted" style="margin-bottom:10px">${esc(g.passos)}</p>` +
+      g.campos.map((c, ci) => `<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="font-size:13px">${esc(c[0])}</b><button class="icon-btn" data-ap="${gi}.${ci}">Copiar</button></div><div style="font-size:13px;margin-top:4px;word-break:break-word">${esc(c[1])}</div></div>`).join('') + '</div>').join('');
+  container.querySelectorAll('[data-ap]').forEach(b => b.addEventListener('click', async () => {
+    const [g, c] = b.dataset.ap.split('.').map(Number); const t = APROVACAO[g].campos[c][1];
+    try{ await navigator.clipboard.writeText(t); showToast('Copiado ✓'); }catch(_e){ prompt('Copie:', t); }
+  }));
 }
 async function renderChaveIA(container){
   container.innerHTML = '<div class="loading-screen">A carregar…</div>';

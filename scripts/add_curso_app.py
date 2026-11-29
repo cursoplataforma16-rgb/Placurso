@@ -43,6 +43,9 @@ REDIRECTS = """
 /infoprodutos/*          /cursos            301
 /falar                   /cursos?falar=1    302
 /inicio                  /inicio.html       200
+/api/redes               https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes                    200
+/tiktok*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/tiktok:splat   200
+/google*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/google:splat   200
 """
 
 HEADERS = """
@@ -81,7 +84,7 @@ def main() -> None:
 
     red = PUBLIC / "_redirects"
     txt = red.read_text(encoding="utf-8") if red.exists() else ""
-    if "scripts/add_curso_app.py" not in txt:
+    if "/api/redes" not in txt:
         red.write_text(txt.rstrip("\n") + "\n" + REDIRECTS, encoding="utf-8")
 
     hdr = PUBLIC / "_headers"
