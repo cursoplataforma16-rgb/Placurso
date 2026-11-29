@@ -189,7 +189,7 @@ async function tiktokPublicar(b: any) {
   if (!pid || !up) return { erro: 'TikTok recusou: ' + (ini.j?.error?.message || ini.j?.error?.code || '') };
   const put = await fetch(up, { method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(tam), 'Content-Range': `bytes 0-${tam - 1}/${tam}` }, body: bytes });
   if (!put.ok) return { erro: 'O envio do vídeo falhou (' + put.status + ').' };
-  await db.from('posts_social').insert({ origem: 'painel_tiktok', titulo: String(b.titulo || '').slice(0, 60), texto: String(b.titulo || ''), estado: 'a_processar', externo: { tiktok_publish_id: pid, privacidade: priv } });
+  await db.from('posts_social').insert({ origem: 'painel_tiktok', titulo: String(b.titulo || '').slice(0, 60), texto: String(b.titulo || ''), estado: 'pronto', externo: { tiktok_publish_id: pid, privacidade: priv } });
   return { ok: true, publish_id: pid };
 }
 async function tiktokEstado(pid: string) {

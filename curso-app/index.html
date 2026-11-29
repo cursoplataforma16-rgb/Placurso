@@ -2278,11 +2278,11 @@ const CEO_SECOES = [
   { id:'inicio', ic:'🏠', nome:'Início', itens:[['home','Visitantes']] },
   { id:'annan', ic:'🧠', nome:'ANNAN', itens:[['annan','ANNAN'], ['fases_annan','Fases do ANNAN'], ['pedidos_annan','Pedidos do ANNAN'], ['tarefas_annan','Tarefas do ANNAN'], ['bancada_annan','Bancada do ANNAN'], ['casa_annan','Casa do ANNAN'], ['apicurso','Cérebro'], ['midias','Biblioteca do atendente'], ['atendente','Atendente'], ['atendimento','Conversas']] },
   { id:'curso', ic:'🛒', nome:'Plataforma Curso', itens:[['produtos_ceo','Produtos e preços'], ['mentoria_ceo','Mentoria'], ['alunos_ceo','Alunos do ANNAN'], ['trabalhos_ceo','Trabalhos pagos'], ['livroscursos','Editar livros e cursos'], ['infoloja','Loja'], ['recebimentos','Recebimentos'], ['biblioteca','Ficheiros'], ['fabrica','Fábrica'], ['oportunidades','Oportunidades'], ['ferramentas','Ferramentas']] },
-  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['redes_ceo','Redes sociais'], ['aprovacao_apps','Aprovação das apps'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
+  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['posts_auto','Posts automáticos'], ['redes_ceo','Redes sociais'], ['aprovacao_apps','Aprovação das apps'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
   { id:'sistema', ic:'⚙️', nome:'Sistema', itens:[['chave_ia','Chave da IA'], ['membros','Membros'], ['continuidade','Cópias'], ['integracoes','Integrações'], ['hub','Tudo']] }
 ];
 function ceoGrupos(abasAnnan, escondidas){
-  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia', 'aprovacao_apps'];
+  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia', 'aprovacao_apps', 'posts_auto'];
   return CEO_SECOES.map(s => ({
     id: s.id, ic: s.ic, titulo: s.nome,
     itens: [...s.itens, ...(s.id === 'annan' ? (abasAnnan || []).map(a => ['aba_' + a.chave, a.titulo]) : [])]
@@ -2772,6 +2772,7 @@ async function renderCeoShell(){
   if(ceoTab === 'redes_ceo') await renderRedesCEO(content);
   if(ceoTab === 'chave_ia') await renderChaveIA(content);
   if(ceoTab === 'aprovacao_apps') renderAprovacaoApps(content);
+  if(ceoTab === 'posts_auto') await renderPostsAuto(content);
   if(ceoTab === 'jogos_ceo') await renderJogosCEO(content);
   if(ceoTab === 'fases_annan') await renderFasesAnnan(content);
   if(ceoTab === 'pedidos_annan') await renderPedidosAnnan(content);
@@ -8240,6 +8241,45 @@ function renderAprovacaoApps(container){
     const [g, c] = b.dataset.ap.split('.').map(Number); const t = APROVACAO[g].campos[c][1];
     try{ await navigator.clipboard.writeText(t); showToast('Copiado ✓'); }catch(_e){ prompt('Copie:', t); }
   }));
+}
+
+// Posts automáticos (função divulgar): cria, agenda, publica no Facebook e Instagram e mede.
+async function divChamar(corpo){
+  const { data: sess } = await sb.auth.getSession(); const tk = sess && sess.session && sess.session.access_token;
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/divulgar`, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SUPABASE_ANON_KEY, Authorization:'Bearer ' + tk }, body: JSON.stringify(corpo) });
+  return await r.json().catch(() => ({ erro:'Resposta inválida' }));
+}
+async function renderPostsAuto(container){
+  container.innerHTML = '<div class="loading-screen">A carregar os posts…</div>';
+  const e = await divChamar({ acao:'estado' });
+  if(e.erro){ container.innerHTML = `<p class="pcx-muted">${esc(e.erro)}</p>`; return; }
+  const c = e.config || {}, posts = e.posts || [];
+  const hora = d => d ? new Date(d).toLocaleString('pt-PT', { weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) : '';
+  const EST = { pronto:['Agendado','#14284B'], publicado:['Publicado','#1F7A55'], erro:['Falhou','#C0392B'], ignorado:['Não publicar','#7A889C'] };
+  const pub = posts.filter(p => p.estado === 'publicado'), m = p => p.metricas || {};
+  const soma = k => pub.reduce((a, p) => a + (Number(m(p)[k]) || 0), 0);
+  container.innerHTML = `<div class="page-head"><h2>Posts automáticos</h2><p>O sistema cria ${c.posts_dia || 3} posts por dia com imagem, publica às 12h, 18h e 21h no Facebook e no Instagram, e mede os resultados. Pode editar ou cancelar antes de saírem.</p></div>
+    <div class="pcx-card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <div><b>${c.ativo ? '<span style="color:#1F7A55">Ligado</span>' : '<span style="color:#C0392B">Pausado</span>'}</b> · Facebook: ${e.meta.facebook ? esc(e.meta.pagina || 'ligado') : 'por ligar'} · Instagram: ${e.meta.instagram ? '@' + esc(e.meta.ig || '') : 'por ligar'}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="paN">${[1,2,3,4,5].map(n => `<option ${n === (c.posts_dia || 3) ? 'selected' : ''} value="${n}">${n} por dia</option>`).join('')}</select>
+      <button class="icon-btn" id="paAtivo">${c.ativo ? 'Pausar' : 'Ligar'}</button><button class="btn-submit" id="paGerar">Criar posts de hoje</button></div></div>
+      <p class="pcx-muted" style="margin-top:8px">Últimos ${pub.length} publicados: ${soma('fb_gostos') + soma('ig_gostos')} gostos · ${soma('fb_comentarios') + soma('ig_comentarios')} comentários · ${soma('fb_partilhas')} partilhas no Facebook.</p><div id="paMsg" style="font-weight:700"></div></div>
+    ${posts.length ? posts.map(p => `<div class="pcx-card" style="margin-bottom:12px"><div style="display:flex;gap:12px;align-items:flex-start">
+      ${p.imagem_url ? `<img src="${escAttr(p.imagem_url)}" alt="" style="width:96px;border-radius:8px;flex:0 0 96px">` : ''}
+      <div style="flex:1;min-width:0"><b style="color:${(EST[p.estado] || ['', '#14284B'])[1]}">${(EST[p.estado] || [p.estado])[0]}</b> · ${hora(p.publicado_em || p.agendado_para)} · ${esc(p.tipo || '')}
+      <div style="font-weight:700;margin:4px 0">${esc(p.titulo || '')}</div>
+      ${p.estado === 'publicado' ? `<div class="pcx-muted">Gostos ${(Number(m(p).fb_gostos) || 0) + (Number(m(p).ig_gostos) || 0)} · Comentários ${(Number(m(p).fb_comentarios) || 0) + (Number(m(p).ig_comentarios) || 0)} · Partilhas ${Number(m(p).fb_partilhas) || 0}</div>` : ''}
+      ${p.erro ? `<div style="color:#C0392B;font-size:12px">${esc(p.erro)}</div>` : ''}</div></div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-weight:600">Ver texto</summary>${p.estado === 'pronto' ? `<textarea data-tx="${p.id}" rows="8" style="width:100%;margin-top:6px">${esc(p.texto || '')}</textarea>` : `<div style="white-space:pre-wrap;font-size:13px;margin-top:6px">${esc(p.texto || '')}</div>`}</details>
+      ${p.estado === 'pronto' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="icon-btn" data-gu="${p.id}">Guardar texto</button><button class="btn-submit" data-pa="${p.id}">Publicar agora</button><button class="icon-btn" data-ca="${p.id}">Não publicar</button></div>` : ''}
+      ${p.estado === 'erro' ? `<button class="icon-btn" data-pa="${p.id}" style="margin-top:8px">Tentar de novo</button>` : ''}</div>`).join('') : '<p class="pcx-muted">Ainda não há posts. Toque em "Criar posts de hoje".</p>'}`;
+  const msg = (t, bom) => { const el = container.querySelector('#paMsg'); el.textContent = t; el.style.color = bom ? '#1F7A55' : '#C0392B'; };
+  container.querySelector('#paAtivo').addEventListener('click', async () => { await divChamar({ acao:'config', ativo: !c.ativo }); renderPostsAuto(container); });
+  container.querySelector('#paN').addEventListener('change', async ev => { await divChamar({ acao:'config', posts_dia: Number(ev.target.value) }); msg('Guardado ✓', true); });
+  container.querySelector('#paGerar').addEventListener('click', async ev => { ev.target.disabled = true; msg('A criar os posts (cerca de 1 minuto)…', true); const r = await divChamar({ acao:'gerar' }); ev.target.disabled = false; if(r.erro) return msg(r.erro); msg(r.criados ? `${r.criados} post(s) criados ✓` : 'Os horários de hoje já passaram ou já têm posts. Amanhã os posts são criados sozinhos.', true); setTimeout(() => renderPostsAuto(container), 1200); });
+  container.querySelectorAll('[data-pa]').forEach(b => b.addEventListener('click', async () => { b.disabled = true; msg('A publicar…', true); const r = await divChamar({ acao:'publicar_agora', id:b.dataset.pa }); r.ok ? msg('Publicado ✓', true) : msg((r.erros || [r.erro]).join(' | ')); setTimeout(() => renderPostsAuto(container), 1200); }));
+  container.querySelectorAll('[data-ca]').forEach(b => b.addEventListener('click', async () => { await divChamar({ acao:'cancelar', id:b.dataset.ca }); renderPostsAuto(container); }));
+  container.querySelectorAll('[data-gu]').forEach(b => b.addEventListener('click', async () => { const t = container.querySelector(`[data-tx="${b.dataset.gu}"]`).value; await divChamar({ acao:'editar', id:b.dataset.gu, texto:t }); msg('Texto guardado ✓', true); }));
 }
 async function renderChaveIA(container){
   container.innerHTML = '<div class="loading-screen">A carregar…</div>';
