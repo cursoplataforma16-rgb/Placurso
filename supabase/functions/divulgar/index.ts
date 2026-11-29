@@ -86,7 +86,7 @@ ${tit}<rect x="90" y="${fim + 50}" width="140" height="9" rx="4" fill="${ac}"/>$
 
 // ---------- Conteúdo ----------
 const JOGOS = [['Desafio do relógio', 'Pare o cronómetro nos 10,00 segundos. Parece fácil.'], ['Teste psicotécnico', 'Séries, lógica e cálculo, como nos concursos e entrevistas.'], ['Memória em sequência', 'Repita a sequência. Cada nível junta mais um passo.'], ['Cor ou palavra', 'Responda à cor da tinta, não à palavra. 30 segundos.'], ['Atenção ao detalhe', 'Encontre o símbolo diferente antes que o tempo acabe.']];
-const TIPOS = ['produto', 'jogo', 'dica', 'produto', 'fe'];
+const TIPOS = ['produto', 'jogo', 'visa', 'dica', 'produto', 'fe', 'visa'];
 const nome = (p: any) => String(p.nome || '').replace(/\s*[—–-]\s*Plataforma Curso\s*$/i, '');
 const ehFerr = (p: any) => /calculadora|planeador|planilha|ferramenta|gerador|simulador|controlo|\bkit\b|modelos?\b|pack/i.test(nome(p) + ' ' + (p.ficheiro_url || ''));
 
@@ -106,6 +106,7 @@ async function ideia(tipo: string, usados: Set<string>) {
     const [n, d] = JOGOS[Math.floor(Math.random() * JOGOS.length)];
     return { tipo, ref: 'jogo:' + n, titulo: n, etiqueta: 'Jogo grátis', rodape: 'Jogue grátis agora', link: `${SITE}/`, contexto: `Convite para jogar grátis no site o jogo "${n}": ${d} Há níveis, recordes e, a quem passar, cursos e livros. Desafie a pessoa a ver até onde consegue chegar.` };
   }
+  if (tipo === 'visa') return { tipo, ref: 'visa:' + Date.now(), titulo: '', etiqueta: 'Conta internacional', rodape: 'Links na descrição', link: `${SITE}/`, contexto: 'Uma história sobre a importância de ter uma conta e um meio de pagamento internacional: alguém que não conseguiu pagar um curso online, uma assinatura ou receber de um cliente estrangeiro porque o cartão local não é aceite fora do país. Factos que pode usar (só estes): as contas na Binance e na Bybit criam-se online com verificação de identidade; na Binance P2P compra-se USDT com moeda local por transferência, com o dinheiro guardado em garantia até o vendedor confirmar; os cartões cripto da Bybit funcionam nas redes Visa ou Mastercard conforme o país e pagam em lojas online que aceitem essas redes; a disponibilidade do cartão depende do país de residência. Não prometa lucros, rendimentos nem enriquecimento. Termine convidando a criar a conta pelos links da descrição e a aprender grátis na Plataforma Curso.' };
   if (tipo === 'fe') return { tipo, ref: 'fe:' + new Date().toISOString().slice(0, 10), titulo: '', etiqueta: 'Palavra do dia', rodape: 'Estudo bíblico grátis', link: `${SITE}/cursos?aprender=1`, contexto: 'Uma reflexão cristã curta baseada numa passagem bíblica real (indique livro, capítulo e versículo; não cite à letra mais de uma frase). Respeite todas as tradições cristãs. Termine convidando ao estudo bíblico e ao quiz bíblico grátis no site.' };
   return { tipo: 'dica', ref: 'dica:' + Date.now(), titulo: '', etiqueta: 'Dica prática', rodape: 'Aulas grátis para começar', link: `${SITE}/cursos?aprender=1`, contexto: 'Uma dica prática e útil hoje sobre um destes temas (escolha um): estudar melhor, conseguir emprego, poupar dinheiro, organizar um pequeno negócio, preparar testes psicotécnicos. Termine convidando às aulas grátis no site.' };
 }
@@ -159,6 +160,10 @@ async function publicarUm(p: any) {
     const r = await fj(`${G}/${pid}/photos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: p.imagem_url, caption: cap, access_token: ptk }) });
     if (r.j.post_id || r.j.id) ext.facebook_id = r.j.post_id || r.j.id; else res.push('Facebook: ' + (r.j.error?.message || 'falhou'));
   }
+  if (ext.facebook_id && !ext.fb_comentario) {
+    const c = await fj(`${G}/${ext.facebook_id}/comments`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: comentario(p.link), access_token: ptk }) });
+    if (c.j.id) ext.fb_comentario = c.j.id; else ext.fb_comentario_erro = c.j.error?.message || 'falhou';
+  }
   if (ig && ptk && !ext.instagram_id) {
     const capIg = cap.split(p.link).join('link no perfil');
     const c = await fj(`${G}/${ig}/media`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image_url: p.imagem_url, caption: capIg.slice(0, 2150), access_token: ptk }) });
@@ -166,12 +171,15 @@ async function publicarUm(p: any) {
       await new Promise(f => setTimeout(f, 4000));
       const pub = await fj(`${G}/${ig}/media_publish`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ creation_id: c.j.id, access_token: ptk }) });
       if (pub.j.id) ext.instagram_id = pub.j.id; else res.push('Instagram: ' + (pub.j.error?.message || 'falhou'));
+      if (pub.j.id) { const cm = await fj(`${G}/${pub.j.id}/comments`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: comentario(p.link), access_token: ptk }) }); if (cm.j.id) ext.ig_comentario = cm.j.id; else ext.ig_comentario_erro = cm.j.error?.message || 'falhou'; }
     } else res.push('Instagram: ' + (c.j.error?.message || 'falhou'));
   }
   const algum = ext.facebook_id || ext.instagram_id;
   await db.from('posts_social').update({ externo: ext, estado: algum ? 'publicado' : 'erro', publicado_em: algum ? new Date().toISOString() : null, erro: res.join(' | ') || null }).eq('id', p.id);
   return { id: p.id, ok: !!algum, erros: res };
 }
+
+const comentario = (link: string) => `Comece aqui:\n${link}\n\n${PARCEIROS}`;
 
 async function publicarPendentes() {
   const { data: cfg } = await db.from('divulgacao_config').select('ativo').eq('id', 1).single();

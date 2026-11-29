@@ -61,7 +61,7 @@ async function login(rede: string) {
   await set('STATE_' + rede.toUpperCase(), st + '|' + Date.now());
   if (rede === 'meta') {
     const id = await get('META_APP_ID'); if (!id) return { erro: 'Falta o ID da app Meta.' };
-    const sc = 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management';
+    const sc = 'pages_show_list,pages_read_engagement,pages_manage_posts,pages_manage_engagement,instagram_basic,instagram_content_publish,instagram_manage_comments,business_management';
     return { url: `https://www.facebook.com/v21.0/dialog/oauth?client_id=${id}&redirect_uri=${encodeURIComponent(CALLBACK)}&state=${st}&scope=${sc}&response_type=code` };
   }
   if (rede === 'tiktok') {
