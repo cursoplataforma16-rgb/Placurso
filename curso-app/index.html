@@ -2279,10 +2279,10 @@ const CEO_SECOES = [
   { id:'annan', ic:'🧠', nome:'ANNAN', itens:[['annan','ANNAN'], ['fases_annan','Fases do ANNAN'], ['pedidos_annan','Pedidos do ANNAN'], ['tarefas_annan','Tarefas do ANNAN'], ['bancada_annan','Bancada do ANNAN'], ['casa_annan','Casa do ANNAN'], ['apicurso','Cérebro'], ['midias','Biblioteca do atendente'], ['atendente','Atendente'], ['atendimento','Conversas']] },
   { id:'curso', ic:'🛒', nome:'Plataforma Curso', itens:[['produtos_ceo','Produtos e preços'], ['mentoria_ceo','Mentoria'], ['alunos_ceo','Alunos do ANNAN'], ['trabalhos_ceo','Trabalhos pagos'], ['livroscursos','Editar livros e cursos'], ['infoloja','Loja'], ['recebimentos','Recebimentos'], ['biblioteca','Ficheiros'], ['fabrica','Fábrica'], ['oportunidades','Oportunidades'], ['ferramentas','Ferramentas']] },
   { id:'marketing', ic:'📣', nome:'Marketing', itens:[['redes_ceo','Redes sociais'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
-  { id:'sistema', ic:'⚙️', nome:'Sistema', itens:[['membros','Membros'], ['continuidade','Cópias'], ['integracoes','Integrações'], ['hub','Tudo']] }
+  { id:'sistema', ic:'⚙️', nome:'Sistema', itens:[['chave_ia','Chave da IA'], ['membros','Membros'], ['continuidade','Cópias'], ['integracoes','Integrações'], ['hub','Tudo']] }
 ];
 function ceoGrupos(abasAnnan, escondidas){
-  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo'];
+  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia'];
   return CEO_SECOES.map(s => ({
     id: s.id, ic: s.ic, titulo: s.nome,
     itens: [...s.itens, ...(s.id === 'annan' ? (abasAnnan || []).map(a => ['aba_' + a.chave, a.titulo]) : [])]
@@ -2770,6 +2770,7 @@ async function renderCeoShell(){
   if(ceoTab === 'trabalhos_ceo') await renderTrabalhosCEO(content);
   if(ceoTab === 'visitantes') await renderVisitantesCEO(content);
   if(ceoTab === 'redes_ceo') await renderRedesCEO(content);
+  if(ceoTab === 'chave_ia') await renderChaveIA(content);
   if(ceoTab === 'jogos_ceo') await renderJogosCEO(content);
   if(ceoTab === 'fases_annan') await renderFasesAnnan(content);
   if(ceoTab === 'pedidos_annan') await renderPedidosAnnan(content);
@@ -8083,6 +8084,26 @@ async function renderJogosCEO(container, acao, id){
     <h4 style="margin:16px 0 10px">Histórico</h4>${(d.pagamentos || []).filter(p => p.estado !== 'pendente').slice(0, 20).map(linha).join('') || '<p class="pcx-muted">Sem histórico.</p>'}`;
   container.querySelectorAll('[data-jc]').forEach(b => b.addEventListener('click', () => renderJogosCEO(container, b.dataset.jc, Number(b.dataset.id))));
   container.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', async () => { const r = await sb.storage.from('curso-comprovativos').createSignedUrl(b.dataset.comp, 600); if(r.data && r.data.signedUrl) window.open(r.data.signedUrl, '_blank'); else showToast('Não abriu'); }));
+}
+
+async function renderChaveIA(container){
+  container.innerHTML = '<div class="loading-screen">A carregar…</div>';
+  const e = await redesChamar({ acao:'estado' });
+  if(e.erro){ container.innerHTML = `<p class="pcx-muted">${esc(e.erro)}</p>`; return; }
+  const ok = e.ia && e.ia.gemini;
+  container.innerHTML = `<div class="page-head"><h2>Chave da IA</h2><p>Usada para escrever livros, ferramentas e cursos com mais qualidade. Fica guardada no servidor e nunca volta a aparecer.</p></div>
+    <div class="pcx-card"><h4>Google Gemini ${ok ? '<span style="color:#1F7A55">· ligada</span>' : '<span style="color:#C0392B">· por ligar</span>'}</h4>
+      <div class="field"><label>Cole aqui a chave (começa por AIza)</label><input type="password" autocomplete="off" id="ciaChave" placeholder="AIza..."></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-submit" id="ciaGuardar">Guardar e testar</button>${ok ? '<button class="icon-btn" id="ciaTestar">Testar de novo</button>' : ''}</div>
+      <div id="ciaMsg" style="margin-top:10px;font-weight:700"></div></div>`;
+  const msg = (t, bom) => { const m = container.querySelector('#ciaMsg'); m.textContent = t; m.style.color = bom ? '#1F7A55' : '#C0392B'; };
+  container.querySelector('#ciaGuardar').addEventListener('click', async (ev) => {
+    const v = container.querySelector('#ciaChave').value.trim(); if(!v) return msg('Cole a chave primeiro.');
+    ev.target.disabled = true; msg('A testar a chave na Google…', true);
+    const r = await redesChamar({ acao:'guardar', nome:'GEMINI_KEY', valor:v }); ev.target.disabled = false;
+    if(r.ok){ container.querySelector('#ciaChave').value = ''; msg('Chave guardada e a funcionar ✓', true); setTimeout(() => renderChaveIA(container), 1500); } else msg(r.erro || 'Falhou.');
+  });
+  container.querySelector('#ciaTestar')?.addEventListener('click', async () => { msg('A testar…', true); const r = await redesChamar({ acao:'testar_gemini' }); r.ok ? msg('A funcionar ✓', true) : msg(r.erro || 'Falhou.'); });
 }
 async function renderVisitantesCEO(container, dias = 7, marca = ''){
   container.innerHTML = '<div class="loading-screen">A carregar visitantes…</div>';
