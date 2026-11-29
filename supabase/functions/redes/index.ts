@@ -143,6 +143,59 @@ async function publicar(b: any) {
   return { resultado: out };
 }
 
+
+// ---------- TikTok: publicação direta segundo as regras de conteúdo da TikTok ----------
+const TT = 'https://open.tiktokapis.com/v2';
+async function tiktokToken(): Promise<string> {
+  const { data: c } = await db.from('tiktok_conta').select('*').eq('id', 1).maybeSingle();
+  if (!c?.access_token) return '';
+  if (c.expira_em && new Date(c.expira_em).getTime() - Date.now() > 5 * 60 * 1000) return c.access_token;
+  const body = new URLSearchParams({ client_key: await get('TIKTOK_CLIENT_KEY'), client_secret: await get('TIKTOK_CLIENT_SECRET'), grant_type: 'refresh_token', refresh_token: c.refresh_token || '' });
+  const t = await fj(`${TT}/oauth/token/`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
+  if (!t.j.access_token) return '';
+  await db.from('tiktok_conta').update({ access_token: t.j.access_token, refresh_token: t.j.refresh_token || c.refresh_token, expira_em: new Date(Date.now() + (t.j.expires_in || 86400) * 1000).toISOString(), atualizado_em: new Date().toISOString() }).eq('id', 1);
+  return t.j.access_token;
+}
+async function ttPost(caminho: string, tk: string, corpo: unknown) {
+  return await fj(`${TT}${caminho}`, { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(corpo) });
+}
+async function tiktokCriador() {
+  const tk = await tiktokToken(); if (!tk) return { erro: 'TikTok não ligado.' };
+  const r = await ttPost('/post/publish/creator_info/query/', tk, {});
+  if (r.j?.error?.code && r.j.error.code !== 'ok') return { erro: r.j.error.message || r.j.error.code, codigo: r.j.error.code };
+  return { criador: r.j.data };
+}
+async function tiktokPublicar(b: any) {
+  const tk = await tiktokToken(); if (!tk) return { erro: 'TikTok não ligado.' };
+  const c = await ttPost('/post/publish/creator_info/query/', tk, {});
+  const info = c.j?.data; if (!info) return { erro: 'Não foi possível ler a conta: ' + (c.j?.error?.message || '') };
+  const priv = String(b.privacidade || '');
+  if (!priv || !(info.privacy_level_options || []).includes(priv)) return { erro: 'Escolha quem pode ver a publicação.' };
+  const marcaPropria = !!b.marca_propria, conteudoMarca = !!b.conteudo_marca;
+  if (b.comercial && !marcaPropria && !conteudoMarca) return { erro: 'Indique se é a sua marca, conteúdo de marca, ou ambos.' };
+  if (conteudoMarca && priv === 'SELF_ONLY') return { erro: 'Conteúdo de marca não pode ser privado.' };
+  const caminho = String(b.caminho || ''); if (!caminho) return { erro: 'Falta o vídeo.' };
+  const dl = await db.storage.from('curso-vitrine').download(caminho);
+  if (dl.error || !dl.data) return { erro: 'Não consegui ler o vídeo.' };
+  const bytes = new Uint8Array(await dl.data.arrayBuffer()); const tam = bytes.length;
+  if (tam > 60 * 1024 * 1024) return { erro: 'O vídeo passa de 60 MB.' };
+  const ini = await ttPost('/post/publish/video/init/', tk, {
+    post_info: { title: String(b.titulo || '').slice(0, 2200), privacy_level: priv, disable_comment: info.comment_disabled ? true : !b.comentarios, disable_duet: info.duet_disabled ? true : !b.duet, disable_stitch: info.stitch_disabled ? true : !b.stitch, brand_content_toggle: conteudoMarca, brand_organic_toggle: marcaPropria },
+    source_info: { source: 'FILE_UPLOAD', video_size: tam, chunk_size: tam, total_chunk_count: 1 },
+  });
+  const pid = ini.j?.data?.publish_id, up = ini.j?.data?.upload_url;
+  if (!pid || !up) return { erro: 'TikTok recusou: ' + (ini.j?.error?.message || ini.j?.error?.code || '') };
+  const put = await fetch(up, { method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(tam), 'Content-Range': `bytes 0-${tam - 1}/${tam}` }, body: bytes });
+  if (!put.ok) return { erro: 'O envio do vídeo falhou (' + put.status + ').' };
+  await db.from('posts_social').insert({ origem: 'painel_tiktok', titulo: String(b.titulo || '').slice(0, 60), texto: String(b.titulo || ''), estado: 'a_processar', externo: { tiktok_publish_id: pid, privacidade: priv } });
+  return { ok: true, publish_id: pid };
+}
+async function tiktokEstado(pid: string) {
+  const tk = await tiktokToken(); if (!tk) return { erro: 'TikTok não ligado.' };
+  const r = await ttPost('/post/publish/status/fetch/', tk, { publish_id: pid });
+  return { estado: r.j?.data?.status || '', motivo: r.j?.data?.fail_reason || r.j?.error?.message || '' };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const url = new URL(req.url);
@@ -168,5 +221,8 @@ Deno.serve(async (req) => {
     return J({ ok: true });
   }
   if (a === 'publicar') return J(await publicar(b));
+  if (a === 'tiktok_criador') return J(await tiktokCriador());
+  if (a === 'tiktok_publicar') return J(await tiktokPublicar(b));
+  if (a === 'tiktok_estado') return J(await tiktokEstado(String(b.publish_id || '')));
   return J({ erro: 'ação desconhecida' }, 400);
 });

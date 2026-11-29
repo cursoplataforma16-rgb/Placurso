@@ -8042,6 +8042,7 @@ async function renderRedesCEO(container){
     <div class="pcx-card" style="margin-bottom:12px"><h4>TikTok${e.chaves.tiktok ? ' · chaves guardadas' : ''}</h4>
       ${campo('TIKTOK_CLIENT_KEY', 'Client key', 'Cole a Client key')}${campo('TIKTOK_CLIENT_SECRET', 'Client secret', 'Cole o Client secret')}</div>
     ${cartao('tiktok', 'TikTok', e.tiktok, e.chaves.tiktok, e.tiktok.aviso ? `<p class="pcx-muted">${esc(e.tiktok.aviso)}</p>` : '')}
+    ${e.tiktok.ligado ? '<div class="pcx-card" style="margin-bottom:12px" id="ttPubCard"><h4>Publicar vídeo no TikTok</h4><button class="btn-submit" id="ttAbrir">Preparar publicação</button><div id="ttForm"></div></div>' : ''}
     <div class="pcx-card" style="margin-bottom:12px"><h4>YouTube${e.chaves.youtube ? ' · chaves guardadas' : ''}</h4>
       ${campo('YOUTUBE_CLIENT_ID', 'ID de cliente (Google)', 'Cole o ID de cliente')}${campo('YOUTUBE_CLIENT_SECRET', 'Segredo do cliente', 'Cole o segredo')}</div>
     ${cartao('youtube', 'YouTube', e.youtube, e.chaves.youtube)}
@@ -8060,6 +8061,7 @@ async function renderRedesCEO(container){
     const r = await redesChamar({ acao:'login', rede:b.dataset.login }); if(r.url) location.href = r.url; else showToast(r.erro || 'Falhou');
   }));
   container.querySelectorAll('[data-des]').forEach(b => b.addEventListener('click', async () => { await redesChamar({ acao:'desligar', rede:b.dataset.des }); renderRedesCEO(container); }));
+  container.querySelector('#ttAbrir')?.addEventListener('click', () => tiktokFormulario(container.querySelector('#ttForm')));
   container.querySelector('#rd_pub').addEventListener('click', async () => {
     const redes = [container.querySelector('#rd_fb').checked && 'facebook', container.querySelector('#rd_ig').checked && 'instagram'].filter(Boolean);
     const r = await redesChamar({ acao:'publicar', texto:container.querySelector('#rd_texto').value, imagem_url:container.querySelector('#rd_img').value, redes });
@@ -8086,6 +8088,74 @@ async function renderJogosCEO(container, acao, id){
   container.querySelectorAll('[data-comp]').forEach(b => b.addEventListener('click', async () => { const r = await sb.storage.from('curso-comprovativos').createSignedUrl(b.dataset.comp, 600); if(r.data && r.data.signedUrl) window.open(r.data.signedUrl, '_blank'); else showToast('Não abriu'); }));
 }
 
+
+// Publicação no TikTok segundo as regras de partilha de conteúdo da TikTok (Content Posting API)
+const TT_PRIV = { PUBLIC_TO_EVERYONE:'Todos', MUTUAL_FOLLOW_FRIENDS:'Amigos', FOLLOWER_OF_CREATOR:'Seguidores', SELF_ONLY:'Só eu' };
+async function tiktokFormulario(box){
+  box.innerHTML = '<p class="pcx-muted" style="margin-top:10px">A ler a conta do TikTok…</p>';
+  const r = await redesChamar({ acao:'tiktok_criador' });
+  if(r.erro){ box.innerHTML = `<p style="color:#C0392B;margin-top:10px">${esc(r.erro)}</p>`; return; }
+  const c = r.criador || {}, max = Number(c.max_video_post_duration_sec) || 600;
+  const op = (c.privacy_level_options || []).map(v => `<option value="${escAttr(v)}">${esc(TT_PRIV[v] || v)}</option>`).join('');
+  const chk = (id, rot, off) => `<label style="display:flex;gap:8px;align-items:center;margin:6px 0;${off ? 'opacity:.55' : ''}"><input type="checkbox" id="${id}" ${off ? 'disabled' : ''}> ${rot}${off ? ' (desligado nas definições da conta)' : ''}</label>`;
+  box.innerHTML = `<div style="margin-top:12px">
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">${c.creator_avatar_url ? `<img src="${escAttr(c.creator_avatar_url)}" alt="" style="width:40px;height:40px;border-radius:50%">` : ''}<div><b>A publicar em: ${esc(c.creator_nickname || c.creator_username || 'conta ligada')}</b><div class="pcx-muted">@${esc(c.creator_username || '')}</div></div></div>
+    <div class="field"><label>Vídeo (até ${Math.floor(max / 60)} min)</label><input type="file" id="ttVideo" accept="video/mp4,video/quicktime,video/webm"></div>
+    <video id="ttPrev" controls playsinline style="display:none;width:100%;max-height:360px;border-radius:10px;background:#000"></video>
+    <div class="field"><label>Legenda</label><textarea id="ttTitulo" rows="3" maxlength="2200" placeholder="Escreva a legenda e as hashtags"></textarea></div>
+    <div class="field"><label>Quem pode ver este vídeo</label><select id="ttPriv"><option value="">Escolha…</option>${op}</select></div>
+    <div><b>Permitir que outros:</b></div>
+    ${chk('ttCom', 'Comentem', c.comment_disabled)}${chk('ttDuet', 'Façam Duet', c.duet_disabled)}${chk('ttStitch', 'Façam Stitch', c.stitch_disabled)}
+    <div style="margin-top:10px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="ttComercial"> <b>Divulgar conteúdo comercial</b></label>
+      <p class="pcx-muted" style="margin:4px 0 0">Ligue se o vídeo promove a sua marca, um produto ou um serviço.</p>
+      <div id="ttComOps" style="display:none;margin-top:6px;padding-left:8px">
+        <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="ttMarca"> A sua marca (o vídeo fica identificado como "Conteúdo promocional")</label>
+        <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="ttBC"> Conteúdo de marca de terceiros (fica identificado como "Parceria paga")</label>
+        <p id="ttComAviso" class="pcx-muted"></p></div></div>
+    <p id="ttDecl" class="pcx-muted" style="margin-top:10px"></p>
+    <button class="btn-submit" id="ttPublicar" disabled style="opacity:.5">Publicar no TikTok</button>
+    <div id="ttMsg" style="margin-top:8px;font-weight:700"></div></div>`;
+  const $q = id => box.querySelector('#' + id); let duracaoOk = false, ficheiro = null;
+  const atualizar = () => {
+    const com = $q('ttComercial').checked, marca = $q('ttMarca').checked, bc = $q('ttBC').checked;
+    $q('ttComOps').style.display = com ? '' : 'none';
+    const so = $q('ttPriv').querySelector('option[value="SELF_ONLY"]');
+    if(so){ so.disabled = com && bc; if(so.disabled && $q('ttPriv').value === 'SELF_ONLY') $q('ttPriv').value = ''; }
+    $q('ttComAviso').textContent = com && !marca && !bc ? 'Escolha pelo menos uma opção.' : (com && bc ? 'Conteúdo de marca não pode ficar só para si.' : '');
+    const termos = com && bc
+      ? 'Ao publicar, aceita a <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">Política de Conteúdo de Marca</a> e a <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Confirmação de Uso de Música</a> do TikTok.'
+      : 'Ao publicar, aceita a <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Confirmação de Uso de Música</a> do TikTok.';
+    $q('ttDecl').innerHTML = termos;
+    const pronto = ficheiro && duracaoOk && $q('ttPriv').value && (!com || marca || bc);
+    $q('ttPublicar').disabled = !pronto; $q('ttPublicar').style.opacity = pronto ? '1' : '.5';
+  };
+  ['ttPriv', 'ttComercial', 'ttMarca', 'ttBC'].forEach(id => $q(id).addEventListener('change', atualizar));
+  $q('ttVideo').addEventListener('change', () => {
+    ficheiro = $q('ttVideo').files[0] || null; duracaoOk = false; const v = $q('ttPrev');
+    if(!ficheiro){ v.style.display = 'none'; atualizar(); return; }
+    v.src = URL.createObjectURL(ficheiro); v.style.display = '';
+    v.onloadedmetadata = () => { duracaoOk = v.duration <= max; $q('ttMsg').textContent = duracaoOk ? '' : `O vídeo tem ${Math.round(v.duration)} s; o máximo desta conta é ${max} s.`; $q('ttMsg').style.color = '#C0392B'; atualizar(); };
+  });
+  $q('ttPublicar').addEventListener('click', async (ev) => {
+    const msg = (t, bom) => { $q('ttMsg').textContent = t; $q('ttMsg').style.color = bom ? '#1F7A55' : '#C0392B'; };
+    ev.target.disabled = true; msg('A enviar o vídeo…', true);
+    const ext = (ficheiro.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const caminho = `tiktok/${Date.now()}.${ext}`;
+    const up = await sb.storage.from('curso-vitrine').upload(caminho, ficheiro, { contentType: ficheiro.type || 'video/mp4' });
+    if(up.error){ ev.target.disabled = false; return msg('Falhou o envio: ' + up.error.message); }
+    const r = await redesChamar({ acao:'tiktok_publicar', caminho, titulo:$q('ttTitulo').value, privacidade:$q('ttPriv').value, comentarios:$q('ttCom').checked, duet:$q('ttDuet').checked, stitch:$q('ttStitch').checked, comercial:$q('ttComercial').checked, marca_propria:$q('ttMarca').checked, conteudo_marca:$q('ttBC').checked });
+    if(r.erro){ ev.target.disabled = false; return msg(r.erro); }
+    msg('Enviado. O TikTok pode demorar alguns minutos a processar o vídeo.', true);
+    for(let i = 0; i < 12; i++){
+      await new Promise(f => setTimeout(f, 5000));
+      const e2 = await redesChamar({ acao:'tiktok_estado', publish_id:r.publish_id });
+      if(e2.estado === 'PUBLISH_COMPLETE' || e2.estado === 'SEND_TO_USER_INBOX'){ msg(e2.estado === 'PUBLISH_COMPLETE' ? 'Publicado no TikTok ✓' : 'Enviado para a caixa de entrada do TikTok ✓', true); return; }
+      if(e2.estado === 'FAILED'){ msg('O TikTok recusou: ' + (e2.motivo || 'sem motivo')); return; }
+    }
+    msg('Ainda a processar no TikTok. Veja o perfil daqui a pouco.', true);
+  });
+  atualizar();
+}
 async function renderChaveIA(container){
   container.innerHTML = '<div class="loading-screen">A carregar…</div>';
   const e = await redesChamar({ acao:'estado' });
