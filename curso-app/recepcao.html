@@ -123,9 +123,49 @@ main{max-width:520px;margin:0 auto;padding:14px 14px 90px}
 .subir{animation:sub .5s ease}@keyframes sub{0%{transform:scale(.9);opacity:.4}100%{transform:scale(1);opacity:1}}
 .prods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .prod{display:block;text-decoration:none;background:var(--branco);border:1px solid var(--linha);border-radius:12px;overflow:hidden;color:var(--texto)}
-.prod img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--linha)}
+.prod .p3{display:flex;align-items:center;justify-content:center;height:112px;background:linear-gradient(160deg,#F3F6F8,#E3ECEF)}
+.prod img{display:block;height:86px;aspect-ratio:3/4;object-fit:cover;border-radius:2px 4px 4px 2px;transform:perspective(500px) rotateY(-24deg);filter:drop-shadow(7px 8px 7px rgba(20,40,75,.32))}
 .prod span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:6px 7px 4px;font-weight:700;font-size:12px;line-height:1.3;height:2.6em;overflow:hidden}
 .prod b{display:block;padding:0 7px 8px;color:var(--verdeE);font-size:12px}
+/* palco de jogo: o mesmo estilo do relógio para todos os desafios */
+#ecra{background:radial-gradient(120% 80% at 50% 0%,#22457A 0%,#14284B 55%,#0C1A33 100%);color:#FFFFFF}
+#ecra .ebar{background:transparent;border-bottom:1px solid rgba(255,255,255,.12)}
+#ecra .ebar button{background:transparent;color:#FFFFFF;border:1.5px solid rgba(255,255,255,.55)}
+#ecra .ebar span{color:#F2C14E;font-size:16px}
+#ecra .eprog{background:rgba(255,255,255,.12)}
+#ecra .eprog i{background:#F2C14E}
+#ecra .earea{gap:16px}
+#ecra .info{color:rgba(255,255,255,.82);font-size:14px}
+#ecra .info b{color:#F2C14E}
+#ecra .meta-niv{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);color:#FFFFFF;font-size:14px;width:min(92vw,380px)}
+#ecra .meta-niv b{color:#F2C14E;font-size:16px}
+#ecra .grande{background:#F2C14E;color:#14213D;font-size:18px;border-radius:999px;padding:16px 44px;box-shadow:0 10px 24px -10px rgba(242,193,78,.7)}
+#ecra .grande:active{transform:scale(.97)}
+#ecra .relogio{font-size:78px;color:#FFFFFF;text-shadow:0 0 28px rgba(242,193,78,.45)}
+#ecra .relogio.esc{color:transparent;text-shadow:0 0 22px rgba(255,255,255,.55)}
+.jicone{width:84px;height:84px;border-radius:24px;background:#F2C14E;color:#14213D;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:26px;box-shadow:0 12px 28px -12px rgba(242,193,78,.8)}
+.jtit{font-size:20px;font-weight:800;color:#FFFFFF;text-align:center}
+.hud{display:flex;gap:8px;width:min(92vw,420px)}
+.hud div{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:8px 6px;text-align:center}
+.hud small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.hud b{display:block;font-size:24px;font-weight:800;color:#F2C14E;font-variant-numeric:tabular-nums;line-height:1.2}
+#ecra .perg{background:#FFFFFF;color:#14213D;border-radius:18px;padding:18px;font-size:18px;line-height:1.4;width:min(92vw,420px);box-shadow:0 14px 30px -16px rgba(0,0,0,.6)}
+#ecra .ops button{background:#FFFFFF;color:#14213D;border:0;font-size:16px;min-height:54px;box-shadow:0 6px 16px -10px rgba(0,0,0,.6)}
+#ecra .ops button.certa{background:#DDF1E6;color:#1E7A4F;box-shadow:0 0 0 3px #1E7A4F inset}
+#ecra .ops button.errada{background:#F8E1DE;color:#B03A2E;box-shadow:0 0 0 3px #B03A2E inset}
+#ecra .grelha{width:min(82vw,340px)}
+#ecra .grelha button{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);transition:background .12s,box-shadow .12s}
+#ecra .grelha button.acesa{background:#F2C14E;border-color:#F2C14E;box-shadow:0 0 26px rgba(242,193,78,.85)}
+#ecra .grelha button.toque{background:#FFFFFF;border-color:#FFFFFF}
+#ecra .stroop-p{background:#FFFFFF;border-radius:20px;padding:20px 28px;font-size:46px;min-width:min(92vw,320px);text-align:center;box-shadow:0 14px 30px -16px rgba(0,0,0,.6)}
+#ecra .cores button{background:#FFFFFF;color:#14213D;border:0;font-size:16px;min-height:56px}
+#ecra .agrelha{display:grid;gap:6px;width:min(92vw,380px);background:#FFFFFF;border-radius:18px;padding:10px;box-shadow:0 14px 30px -16px rgba(0,0,0,.6)}
+#ecra .agrelha button{aspect-ratio:1;border-radius:10px;background:#F3F6FA;color:#14213D;border:1.5px solid #D5DCE7;font-weight:800}
+#ecra .res{color:#14213D;box-shadow:0 18px 40px -18px rgba(0,0,0,.7)}
+#ecra .res .n{font-size:48px}
+#ecra .res .aviso,#ecra .res .info{color:#4B5B73}
+.pulsa-ok{animation:pok .28s}.pulsa-er{animation:fer .3s}
+@keyframes pok{0%{box-shadow:0 0 0 0 rgba(30,122,79,.7)}100%{box-shadow:0 0 0 16px rgba(30,122,79,0)}}
 .vermais{display:block;margin-top:8px;text-align:center;text-decoration:none;background:var(--branco);color:var(--azul);border:2px solid var(--azul);font-weight:700;padding:11px;border-radius:10px}
 </style>
 </head>
@@ -204,7 +244,7 @@ function paginaVisitante(){
     '<div class="fichas">' + f + '</div><div class="fichas-t">' + (GRATIS - usadas) + ' de ' + GRATIS + ' jogadas grátis</div>' +
     '<button class="cta" id="ctaJogar">' + (usadas >= GRATIS ? 'Desbloquear mais jogadas' : 'Jogar agora') + '</button></section>' +
     '<section class="sec"><h2>Escolha um desafio</h2><div class="jogos">' + JOGOS.map(cartaoJogo).join('') +
-    '<a class="jogo" href="/jogos" style="text-decoration:none"><span class="ic">B</span><div><b>Quiz bíblico</b><span>Aprenda a Bíblia e a fé cristã a jogar.</span></div><em>Abrir</em></a></div></section>' +
+    '<a class="jogo" href="/jogos?jogo=biblia" style="text-decoration:none"><span class="ic">B</span><div><b>Quiz bíblico</b><span>Aprenda a Bíblia e a fé cristã a jogar.</span></div><em>Abrir</em></a></div></section>' +
     '<section class="sec"><h2>Como funciona</h2><div class="passos">' +
     '<div class="passo"><i>1</i><div><b>Jogue grátis</b><br><span>' + GRATIS + ' jogadas para testar.</span></div></div>' +
     '<div class="passo"><i>2</i><div><b>Crie a sua conta</b><br><span>7 tentativas e 5 níveis em cada desafio.</span></div></div>' +
@@ -220,7 +260,7 @@ function paginaConta(){
     (feito && !(estado && estado.premio) ? '<section class="heroi sec subir"><h1>Chegou ao nível 5</h1><p>Escolha um curso ou um livro/ferramenta grátis.</p><button class="cta ouro" id="btnPremio">Escolher agora</button></section>' : '') +
     (estado && estado.premio ? '<section class="heroi sec"><h2>Prémio: ' + esc(estado.premio.nome) + '</h2><p>' + (estado.premio.estado === 'entregue' ? 'Entregue.' : 'Enviamos o acesso para o seu e-mail em até 24 horas.') + '</p><button class="cta" id="btnCurso">Escolher a minha formação</button></section>' : '') +
     '<section class="sec"><h2>Escolha o seu desafio</h2><div class="jogos">' + JOGOS.map(cartaoJogo).join('') +
-    '<a class="jogo" href="/jogos" style="text-decoration:none"><span class="ic">B</span><div><b>Quiz bíblico</b><span>Aprenda a Bíblia e a fé cristã a jogar.</span></div><em>Abrir</em></a></div></section>' +
+    '<a class="jogo" href="/jogos?jogo=biblia" style="text-decoration:none"><span class="ic">B</span><div><b>Quiz bíblico</b><span>Aprenda a Bíblia e a fé cristã a jogar.</span></div><em>Abrir</em></a></div></section>' +
     '<section class="sec"><h2>Benefícios por nível</h2><div class="passos">' +
     '<div class="passo"><i>2</i><div><b>+2 tentativas</b></div></div><div class="passo"><i>4</i><div><b>+3 tentativas</b></div></div>' +
     '<div class="passo"><i>5</i><div><b>Um livro ou ferramenta grátis</b><br><span>E acesso à escolha de qualquer curso (4 500 Kz).</span></div></div></div></section>' +
@@ -238,10 +278,12 @@ function pcCapa(titulo, tipo){
   if(window.PCCapa) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.PCCapa.capaSVG(t, tipo || 'GUIA PRÁTICO'));
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200"><rect width="900" height="1200" fill="#14284B"/></svg>');
 }
-function capa(p){ return p.imagem_social || p.imagem_url || pcCapa(String(p.nome || '').replace(/\s*[—–-]\s*Plataforma Curso\s*$/i, ''), ehFerr(p) ? 'FERRAMENTA' : 'GUIA PRÁTICO'); }
+var MORTAS = /lmhddonwfxbkpnmxqbcz|oettkaytgkkbrjoaeiqu|txyjrczknkiheofptgxc|ebdrrsrvjsdjthatfbcd/;
+function viva(u){ return u && !MORTAS.test(u) ? u : null; }
+function capa(p){ return viva(p.imagem_social) || viva(p.imagem_url) || pcCapa(String(p.nome || '').replace(/\s*[—–-]\s*Plataforma Curso\s*$/i, ''), ehFerr(p) ? 'FERRAMENTA' : 'GUIA PRÁTICO'); }
 function cartaoProd(p){
   var nome = String(p.nome || '').replace(/\s*[—–-]\s*Plataforma Curso\s*$/i, '');
-  return '<a class="prod" href="/cursos?produto=' + p.id + '"><img src="' + esc(capa(p)) + '" alt="' + esc(nome) + '" loading="lazy" onerror="this.onerror=null;this.src=this.dataset.c" data-c="' + esc(pcCapa(nome, ehFerr(p) ? 'FERRAMENTA' : 'GUIA PRÁTICO')) + '"><span>' + esc(nome) + '</span><b>' + Number(p.preco).toLocaleString('pt-PT') + ' Kz</b></a>';
+  return '<a class="prod" href="/cursos?produto=' + p.id + '"><span class="p3"><img src="' + esc(capa(p)) + '" alt="' + esc(nome) + '" loading="lazy" onerror="this.onerror=null;this.src=this.dataset.c" data-c="' + esc(pcCapa(nome, ehFerr(p) ? 'FERRAMENTA' : 'GUIA PRÁTICO')) + '"></span><span>' + esc(nome) + '</span><b>' + Number(p.preco).toLocaleString('pt-PT') + ' Kz</b></a>';
 }
 async function pintarAncoras(){
   if(!sb) return;
@@ -272,6 +314,8 @@ function abrirEcra(nome){ $('eNome').textContent = nome; $('eTempo').textContent
 function fecharEcra(){ if(parar) { try{ parar(); }catch(e){} parar = null; } $('ecra').classList.remove('on'); desenhar(); }
 $('eSair').onclick = fecharEcra;
 function area(h){ $('eArea').innerHTML = h; return $('eArea'); }
+function hud(l){ return '<div class="hud">' + l.map(function(x){ return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>'; }
+function pulsar(ok){ var a = $('eArea'); a.classList.remove('pulsa-ok', 'pulsa-er'); void a.offsetWidth; a.classList.add(ok ? 'pulsa-ok' : 'pulsa-er'); }
 
 function iniciar(id){
   var j = JOGOS.filter(function(x){ return x.id === id; })[0]; if(!j) return;
@@ -280,7 +324,7 @@ function iniciar(id){
   var n = sessao ? Math.min(5, nivelDe(id) + 1) : 1;
   if(sessao && nivelDe(id) >= 5){ toast('Já completou os 5 níveis deste desafio.'); return; }
   abrirEcra(j.nome);
-  area('<div class="meta-niv"><b>Nível ' + n + '</b><br>Objetivo: ' + esc(j.meta(n)) + (BENEF[n] && sessao ? '<br>Benefício: ' + esc(BENEF[n]) : '') + '</div><p class="info">' + esc(j.desc) + '</p><button class="grande" id="gComecar">Começar</button>');
+  area('<div class="jicone">' + esc(j.ic) + '</div><div class="jtit">' + esc(j.nome) + '</div><div class="meta-niv"><b>Nível ' + n + ' de 5</b><br>Objetivo: ' + esc(j.meta(n)) + (BENEF[n] && sessao ? '<br>Benefício: ' + esc(BENEF[n]) : '') + '</div><p class="info">' + esc(j.desc) + '</p><button class="grande" id="gComecar">Começar</button>');
   $('gComecar').onclick = function(){ medir('jogou_' + id); JOGAR[id](n, function(valor){ fim(j, n, valor); }); };
 }
 async function fim(j, n, valor){
@@ -428,7 +472,7 @@ async function escolherCurso(){
 /* ---------- os jogos (difíceis por regra) ---------- */
 var JOGAR = {};
 JOGAR.relogio = function(n, acabar){
-  area('<div class="relogio" id="rv">0,00</div><button class="grande" id="rb">Parar</button><p class="info">Os números somem aos 3 s. Pare nos 10,00.</p>');
+  area(hud([['Nível', n + ' de 5'], ['Alvo', '10,00 s']]) + '<div class="relogio" id="rv">0,00</div><button class="grande" id="rb">Parar</button><p class="info">Os números somem aos 3 s. Pare nos 10,00.</p>');
   var t0 = performance.now(), raf, parado = false;
   function tick(){ var s = (performance.now() - t0) / 1000; var el = $('rv'); if(!el) return; el.textContent = s.toFixed(2).replace('.', ','); if(s > 3) el.classList.add('esc'); $('eProg').style.width = Math.min(100, s * 7) + '%'; if(s > 14){ fim1(); return; } raf = requestAnimationFrame(tick); }
   function fim1(){ if(parado) return; parado = true; cancelAnimationFrame(raf); var s = performance.now() - t0; var el = $('rv'); if(el){ el.classList.remove('esc'); el.textContent = (s / 1000).toFixed(2).replace('.', ','); } setTimeout(function(){ acabar(Math.round(Math.abs(s - 10000))); }, 900); }
@@ -458,7 +502,7 @@ JOGAR.psico = function(n, acabar){
   function prox(){
     if(i >= tot){ acabar(certas); return; }
     var q = fila[i](), op = q.o || opcoes(q.c), resta = lim; $('eProg').style.width = (i / tot * 100) + '%';
-    area('<div class="info">Pergunta ' + (i + 1) + ' de ' + tot + '</div><div class="perg">' + esc(q.p) + '</div><div class="ops">' + op.map(function(v){ return '<button data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>');
+    area(hud([['Pergunta', (i + 1) + ' / ' + tot], ['Certas', certas], ['Nível', n]]) + '<div class="perg">' + esc(q.p) + '</div><div class="ops">' + op.map(function(v){ return '<button data-v="' + esc(v) + '">' + esc(v) + '</button>'; }).join('') + '</div>');
     $('eTempo').textContent = resta + ' s';
     tm = setInterval(function(){ resta--; $('eTempo').textContent = resta + ' s'; if(resta <= 0){ clearInterval(tm); i++; prox(); } }, 1000);
     document.querySelectorAll('[data-v]').forEach(function(b){ b.onclick = function(){ clearInterval(tm); var ok = String(b.dataset.v) === String(q.c); if(ok) certas++; b.classList.add(ok ? 'certa' : 'errada'); if(!ok) document.querySelectorAll('[data-v]').forEach(function(x){ if(String(x.dataset.v) === String(q.c)) x.classList.add('certa'); }); setTimeout(function(){ i++; prox(); }, 550); }; });
@@ -468,10 +512,10 @@ JOGAR.psico = function(n, acabar){
 };
 JOGAR.memoria = function(n, acabar){
   var vel = [650, 560, 480, 420, 360][n - 1], seq = [rnd(0, 8), rnd(0, 8), rnd(0, 8)], pos = 0, bloq = true, ativo = true;
-  area('<div class="info" id="mi">Veja a sequência</div><div class="grelha">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function(k){ return '<button data-k="' + k + '"></button>'; }).join('') + '</div>');
+  area(hud([['Nível', n + ' de 5'], ['Passos', '3']]) + '<div class="info" id="mi">Veja a sequência</div><div class="grelha">' + [0, 1, 2, 3, 4, 5, 6, 7, 8].map(function(k){ return '<button data-k="' + k + '"></button>'; }).join('') + '</div>');
   var bts = document.querySelectorAll('[data-k]');
   function mostrar(){
-    bloq = true; pos = 0; $('mi').textContent = 'Veja: ' + seq.length + ' passos'; var k = 0;
+    bloq = true; pos = 0; $('mi').textContent = 'Veja: ' + seq.length + ' passos'; var hb = document.querySelectorAll('.hud b'); if(hb[1]) hb[1].textContent = seq.length; var k = 0;
     (function um(){ if(!ativo) return; if(k >= seq.length){ bloq = false; $('mi').textContent = 'A sua vez'; return; } var b = bts[seq[k]]; b.classList.add('acesa'); setTimeout(function(){ b.classList.remove('acesa'); k++; setTimeout(um, vel * .35); }, vel); })();
   }
   bts.forEach(function(b){ b.onclick = function(){
@@ -485,8 +529,8 @@ JOGAR.memoria = function(n, acabar){
 JOGAR.stroop = function(n, acabar){
   var C = [['VERMELHO', '#C0392B'], ['AZUL', '#1D4ED8'], ['VERDE', '#15803D'], ['AMARELO', '#B58900']], pontos = 0, t0 = Date.now(), dur = 30000, tm, cor;
   function nova(){ var p = pick(C); do { cor = pick(C); } while(cor === p && Math.random() < .85);
-    area('<div class="info">Toque na COR da tinta</div><div class="stroop-p" style="color:' + cor[1] + '">' + p[0] + '</div><div class="cores">' + baralhar(C).map(function(c){ return '<button data-c="' + c[0] + '">' + c[0] + '</button>'; }).join('') + '</div><div class="info">Pontos: <b>' + pontos + '</b></div>');
-    document.querySelectorAll('[data-c]').forEach(function(b){ b.onclick = function(){ if(b.dataset.c === cor[0]) pontos++; else pontos = Math.max(0, pontos - 2); nova(); }; }); }
+    area(hud([['Pontos', pontos], ['Nível', n]]) + '<div class="info">Toque na <b>cor da tinta</b>, não na palavra</div><div class="stroop-p" style="color:' + cor[1] + '">' + p[0] + '</div><div class="cores">' + baralhar(C).map(function(c){ return '<button data-c="' + c[0] + '">' + c[0] + '</button>'; }).join('') + '</div>');
+    document.querySelectorAll('[data-c]').forEach(function(b){ b.onclick = function(){ var ok = b.dataset.c === cor[0]; if(ok) pontos++; else pontos = Math.max(0, pontos - 2); nova(); pulsar(ok); }; }); }
   tm = setInterval(function(){ var r = Math.max(0, dur - (Date.now() - t0)); $('eTempo').textContent = Math.ceil(r / 1000) + ' s'; $('eProg').style.width = ((dur - r) / dur * 100) + '%'; if(r <= 0){ clearInterval(tm); acabar(pontos); } }, 200);
   parar = function(){ clearInterval(tm); };
   nova();
@@ -497,9 +541,9 @@ JOGAR.atencao = function(n, acabar){
   var lado = [4, 5, 5, 6, 6][n - 1], pontos = 0, t0 = Date.now(), dur = 40000, tm;
   function nova(){
     var par = pick(PARES), cert = rnd(0, lado * lado - 1), h = '';
-    for(var k = 0; k < lado * lado; k++) h += '<button data-a="' + (k === cert ? 1 : 0) + '" style="aspect-ratio:1;border-radius:8px;background:#fff;color:#14213D;border:2px solid #1D3A6B;font-weight:800;font-size:' + (lado > 5 ? 16 : 20) + 'px">' + esc(k === cert ? par[1] : par[0]) + '</button>';
-    area('<div class="info">Toque no símbolo diferente · ' + pontos + ' pontos</div><div style="display:grid;grid-template-columns:repeat(' + lado + ',1fr);gap:6px;width:min(92vw,380px)">' + h + '</div>');
-    document.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ if(b.dataset.a === '1') pontos++; else pontos = Math.max(0, pontos - 2); nova(); }; });
+    for(var k = 0; k < lado * lado; k++) h += '<button data-a="' + (k === cert ? 1 : 0) + '" style="font-size:' + (lado > 5 ? 17 : 21) + 'px">' + esc(k === cert ? par[1] : par[0]) + '</button>';
+    area(hud([['Pontos', pontos], ['Nível', n]]) + '<div class="info">Toque no <b>símbolo diferente</b></div><div class="agrelha" style="grid-template-columns:repeat(' + lado + ',1fr)">' + h + '</div>');
+    document.querySelectorAll('[data-a]').forEach(function(b){ b.onclick = function(){ var ok = b.dataset.a === '1'; if(ok) pontos++; else pontos = Math.max(0, pontos - 2); nova(); pulsar(ok); }; });
   }
   tm = setInterval(function(){ var r = Math.max(0, dur - (Date.now() - t0)); $('eTempo').textContent = Math.ceil(r / 1000) + ' s'; $('eProg').style.width = ((dur - r) / dur * 100) + '%'; if(r <= 0){ clearInterval(tm); acabar(pontos); } }, 200);
   parar = function(){ clearInterval(tm); };

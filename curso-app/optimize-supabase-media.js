@@ -4,7 +4,7 @@
 */
 (function(){
   'use strict';
-  const ORIGEM = 'https://ebdrrsrvjsdjthatfbcd.supabase.co/storage/v1/object/public/';
+  const ORIGEM = 'https://tgcdnmhhqrukjjeohhdj.supabase.co/storage/v1/object/public/';
   const PREFIXO_CDN = '/.netlify/images?url=';
   const LARGURAS = [240, 360, 480, 720, 960];
 

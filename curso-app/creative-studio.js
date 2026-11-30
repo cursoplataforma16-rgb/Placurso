@@ -1,7 +1,7 @@
 /* ANNAN Creative Studio — geração de texto, imagem, vídeo e voz. */
 (function(){
   'use strict';
-  const API='https://ebdrrsrvjsdjthatfbcd.supabase.co/functions/v1/annan-media-ai';
+  const API='https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/annan-media-ai';
   const journal=(type,payload)=>window.ANNAN_ONLINE_JOURNAL?.record(type,payload).catch(()=>{});
   window.ANNAN_CREATIVE={
     async call(body){

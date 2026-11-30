@@ -1806,7 +1806,7 @@ async function tentarRecuperarSupabase(){
   if(typeof window.supabase !== 'undefined' && window.supabase.createClient){
     try{
       sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storage: window.localStorage, storageKey: 'sb-ebdrrsrvjsdjthatfbcd-auth-token' }
+        auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, storage: window.localStorage }
       });
       supabaseReady = true;
       return true;
@@ -4416,7 +4416,9 @@ document.addEventListener('error', (ev) => {
   im.dataset.capaGerada = '1'; im.src = pcCapa(im.alt || im.dataset.titulo || 'Guia prático', im.dataset.tipo || '');
   im.style.objectFit = 'cover';
 }, true);
-function pcImagem(p){ return p.imagem_social || p.imagem_url || pcCapa(pcNome(p), p.tipo === 'curso' ? 'CURSO' : ['Ferramenta', 'Kit'].includes(pcTipo(p)) ? 'FERRAMENTA' : pcTipo(p) === 'Resumo' ? 'RESUMO' : 'GUIA PRÁTICO'); }
+const PC_BASES_MORTAS = /lmhddonwfxbkpnmxqbcz|oettkaytgkkbrjoaeiqu|txyjrczknkiheofptgxc|ebdrrsrvjsdjthatfbcd/;
+function pcViva(u){ return u && !PC_BASES_MORTAS.test(u) ? u : null; }
+function pcImagem(p){ return pcViva(p.imagem_social) || pcViva(p.imagem_url) || pcCapa(pcNome(p), p.tipo === 'curso' ? 'CURSO' : ['Ferramenta', 'Kit'].includes(pcTipo(p)) ? 'FERRAMENTA' : pcTipo(p) === 'Resumo' ? 'RESUMO' : 'GUIA PRÁTICO'); }
 let PC_USD = null;
 function pcMoeda(){ try{ const m = localStorage.getItem('pc_moeda'); if(m === 'kz' || m === 'usd') return m; }catch(_e){} return 'usd'; }
 function pcUsd(kz){ if(!PC_USD || !(Number(PC_USD.kz_por_usd) > 0) || !(Number(kz) > 0)) return null; return Math.max(1, Math.ceil(Number(kz) / Number(PC_USD.kz_por_usd) * (1 + Number(PC_USD.margem || 0)) * 100) / 100); }
@@ -4469,7 +4471,7 @@ async function pcFontesProdutoHTML(id){
 function pcCartao(p, avaliacoes){
   const av = avaliacoes && avaliacoes[p.id]; const media = av && av.total ? (av.soma / av.total) : 0;
   return `<article class="pc-card" data-pc-prod="${escAttr(p.id)}">
-    <div class="pc-img">${pcImagem(p) ? `<img src="${escAttr(pcImagem(p))}" alt="${escAttr(pcNome(p))}" loading="lazy">` : `<div class="pc-img-vazia">${esc(pcTipo(p))}</div>`}
+    <div class="pc-img"><span class="pc-3d"><img src="${escAttr(pcImagem(p))}" alt="${escAttr(pcNome(p))}" loading="lazy"></span>
       <span class="pc-tag">${esc(pcTipo(p))}</span>${Number(p.vendas_count) >= 3 ? '<span class="pc-tag pc-tag-r">Mais procurado</span>' : ''}</div>
     <div class="pc-corpo"><h3>${esc(pcNome(p))}</h3><p>${esc(pcBeneficio(p))}</p>
       ${media ? `<div class="pc-est">${'★'.repeat(Math.round(media))}${'☆'.repeat(5 - Math.round(media))} <span>(${av.total})</span></div>` : ''}
@@ -4493,7 +4495,7 @@ function pcBibliotecaHTML(lista){
   if(!itens.length) return '';
   return `<section class="pc-sec pc-bib" id="pcBiblioteca"><div class="pc-sec-cab"><h2>A minha biblioteca</h2><span>${itens.length} ${itens.length === 1 ? 'produto' : 'produtos'} comprados</span></div>
     <div class="pc-trilho">${itens.slice(0, 20).map(i => { const p = porId[i.produto_id] || (lista || []).find(x => pcNome(x) === pcNome({ nome: i.nome })); return `<a class="pc-bib-item" href="?compra=${escAttr(i.c.id)}.${escAttr(i.c.token)}">
-      <div class="pc-bib-img">${p && p.imagem_url ? `<img src="${escAttr(p.imagem_url)}" alt="" loading="lazy">` : ''}</div><b>${esc(pcNome({ nome: i.nome }))}</b><span>Abrir</span></a>`; }).join('')}</div>
+      <div class="pc-bib-img"><span class="pc-3d"><img src="${escAttr(p ? pcImagem(p) : pcCapa(i.nome, 'GUIA PRÁTICO'))}" alt="" loading="lazy"></span></div><b>${esc(pcNome({ nome: i.nome }))}</b><span>Abrir</span></a>`; }).join('')}</div>
     <p class="pc-nota">Toque num produto para o abrir. Fica guardado neste telemóvel; guarde também o link da compra no seu WhatsApp.</p></section>`;
 }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__pwaPrompt = e; });
@@ -4532,25 +4534,33 @@ function pcEstilos(){ if(document.getElementById('pcCss')) return; const st = do
 .pc-sec-cab span{font-size:12.5px;color:var(--linho-dim);}
 .pc-trilho{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 12px;margin:0 -16px;padding-left:16px;padding-right:16px;-webkit-overflow-scrolling:touch;}
 .pc-trilho::-webkit-scrollbar{display:none;}
-.pc-trilho .pc-card{flex:0 0 46%;max-width:220px;scroll-snap-align:start;}
-.pc-grelha .pc-img{aspect-ratio:1/1;}
+.pc-trilho .pc-card{flex:0 0 44%;max-width:200px;scroll-snap-align:start;}
+.pc-grelha .pc-img{height:150px;}
 .pc-grelha{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
 @media(min-width:720px){.pc-grelha{grid-template-columns:repeat(3,minmax(0,1fr));}.pc-trilho .pc-card{flex-basis:230px;}}
 @media(min-width:1000px){.pc-grelha{grid-template-columns:repeat(4,minmax(0,1fr));}}
 .pc-card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(20,40,75,.06),0 10px 24px -16px rgba(20,40,75,.35);display:flex;flex-direction:column;cursor:pointer;transition:transform .15s;}
 .pc-card:active{transform:scale(.985);}
-.pc-img{position:relative;aspect-ratio:4/5;background:#EAF1EF;overflow:hidden;}
-.pc-img img{width:100%;height:100%;object-fit:cover;display:block;}
+.pc-img{position:relative;height:150px;background:linear-gradient(160deg,#F3F6F8 0%,#E3ECEF 100%);overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.pc-3d{position:relative;display:inline-block;height:118px;aspect-ratio:3/4;transform:perspective(700px) rotateY(-24deg) rotateX(3deg);transform-origin:center;transition:transform .35s ease;filter:drop-shadow(10px 12px 10px rgba(20,40,75,.32));}
+.pc-3d img{width:100%;height:100%;object-fit:cover;display:block;border-radius:2px 5px 5px 2px;}
+.pc-3d::before{content:"";position:absolute;top:3px;bottom:3px;right:-7px;width:7px;background:repeating-linear-gradient(180deg,#FFFFFF 0 1px,#DCDCDC 1px 2px);border-radius:0 2px 2px 0;transform:skewY(-28deg);transform-origin:left;}
+.pc-3d::after{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;background:linear-gradient(90deg,rgba(0,0,0,.38),rgba(255,255,255,.18) 60%,rgba(0,0,0,0));border-radius:2px 0 0 2px;pointer-events:none;}
+.pc-card:hover .pc-3d,.pc-card:focus-within .pc-3d{transform:perspective(700px) rotateY(-10deg) rotateX(2deg);}
+.pc-3d-g{height:200px;}
+.pd-palco3d{display:flex;align-items:center;justify-content:center;height:250px;background:linear-gradient(160deg,#F3F6F8,#E3ECEF);border-radius:16px;}
+body.marca-curso .produto-detalhe-media:has(.pd-palco3d),.produto-detalhe-media:has(.pd-palco3d){aspect-ratio:auto;background:none;display:block;}
+body.marca-curso .produto-detalhe-media .pc-3d img,.produto-detalhe-media .pc-3d img{width:100%;height:100%;max-width:none;object-fit:cover;border:0;box-shadow:none;border-radius:2px 5px 5px 2px;background:transparent;}
 .pc-img-vazia{display:flex;align-items:center;justify-content:center;height:100%;font-weight:800;color:#1B8A83;letter-spacing:.1em;}
 .pc-tag{position:absolute;left:8px;top:8px;background:rgba(20,40,75,.88);color:#fff;font-size:11px;font-weight:700;letter-spacing:.04em;padding:4px 8px;border-radius:999px;}
 .pc-tag-r{top:auto;bottom:8px;background:#D9534F;}
 .pc-corpo{padding:10px 11px 12px;display:flex;flex-direction:column;gap:5px;flex:1;}
 .pc-corpo h3{font-size:14.5px;line-height:1.25;margin:0;color:#14284B;font-weight:800;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
-.pc-corpo p{font-size:12.5px;line-height:1.4;margin:0;color:#55657C;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.pc-corpo p{font-size:12.5px;line-height:1.4;margin:0;color:#55657C;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .pc-est{font-size:12px;color:#E0A100;}.pc-est span{color:#55657C;}
 .pc-pe{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:6px;padding-top:4px;}
-.pc-pe b{font-size:15px;color:#14284B;}.pc-pe s{font-size:11px;color:#55657C;font-weight:400;display:block;}
-.pc-comprar{border:0;border-radius:10px;background:#1B8A83;color:#fff;font-weight:800;font-size:13.5px;padding:11px 14px;min-height:42px;cursor:pointer;white-space:nowrap;}
+.pc-pe b{font-size:14px;color:#14284B;white-space:nowrap;}.pc-pe s{font-size:11px;color:#55657C;font-weight:400;display:block;}
+.pc-comprar{border:0;border-radius:10px;background:#1B8A83;color:#fff;font-weight:800;font-size:13px;padding:9px 12px;min-height:40px;cursor:pointer;white-space:nowrap;}
 .pc-filtros{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:0 16px 2px;}
 .pc-filtros::-webkit-scrollbar{display:none;}
 .pc-chip{flex:0 0 auto;border:1.5px solid rgba(20,40,75,.15);background:#fff;color:#14284B;border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;cursor:pointer;}
@@ -4560,14 +4570,14 @@ function pcEstilos(){ if(document.getElementById('pcCss')) return; const st = do
 .pc-nota{font-size:12.5px;color:var(--linho-dim);margin:6px 0 0;}
 .pc-bib .pc-trilho{gap:10px;}
 .pc-bib-item{flex:0 0 120px;text-decoration:none;color:#14284B;display:flex;flex-direction:column;gap:4px;font-size:12.5px;}
-.pc-bib-img{aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#EAF1EF;}
-.pc-bib-img img{width:100%;height:100%;object-fit:cover;}
+.pc-bib-img{height:110px;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#F3F6F8,#E3ECEF);border-radius:10px;}
+.pc-bib-img .pc-3d{height:84px;}
 .pc-bib-item b{font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 .pc-bib-item span{color:#1B8A83;font-weight:800;}
 .pc-dia{background:linear-gradient(135deg,#14284B,#1B4F72);border-radius:18px;padding:16px;color:#fff;}
 .pc-dia h2{color:#fff !important;}.pc-dia .pc-sec-cab span{color:rgba(255,255,255,.75);}
-.pc-dia-capas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 12px;}
-.pc-dia-capas img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block;cursor:pointer;}
+.pc-dia-capas{display:flex;justify-content:space-around;align-items:center;gap:8px;margin:8px 0 14px;height:120px;}
+.pc-dia-capas .pc-3d{height:96px;cursor:pointer;}
 .pc-dia-pe{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .pc-dia-pe b{font-size:20px;}.pc-dia-pe s{opacity:.7;font-size:13px;margin-left:6px;font-weight:400;}
 .pc-dia-pe .pc-comprar{background:#fff;color:#14284B;padding:12px 16px;font-size:14px;}
@@ -4794,7 +4804,7 @@ async function renderLojaInfoprodutos(){
     const pc = Number(promocaoAtiva(combo) ? combo.preco_promocional : combo.preco);
     diaW.style.display = '';
     diaW.innerHTML = `<div class="pc-dia"><div class="pc-sec-cab"><h2>Oferta de hoje</h2><span>Amanhã são outros 3</span></div>
-      <div class="pc-dia-capas">${tres.map(p => `<img src="${escAttr(p.imagem_url || pcImagem(p))}" alt="${escAttr(pcNome(p))}" data-pc-prod="${escAttr(p.id)}" loading="lazy">`).join('')}</div>
+      <div class="pc-dia-capas">${tres.map(p => `<span class="pc-3d"><img src="${escAttr(pcImagem(p))}" alt="${escAttr(pcNome(p))}" data-pc-prod="${escAttr(p.id)}" loading="lazy"></span>`).join('')}</div>
       <div style="font-size:13.5px;opacity:.9;margin-bottom:10px;">${tres.map(p => esc(pcNome(p))).join(' · ')}</div>
       <div class="pc-dia-pe"><div><b>${pcValorHTML(pc, combo.moeda, soma > pc ? soma : null)}</b><div style="font-size:12px;opacity:.8;">os 3 juntos${soma > pc ? ', poupa ' + Math.round((1 - pc / soma) * 100) + '%' : ''}</div></div><button type="button" class="pc-comprar" data-pc-comprar="${escAttr(combo.id)}">Levar os 3</button></div></div>`;
     ligar(diaW);
@@ -5464,7 +5474,7 @@ function renderHubFuncionalidades(container, grupos){
   };
   desenha();
 }
-const WHATS_URL = 'https://ebdrrsrvjsdjthatfbcd.supabase.co/functions/v1/whatsapp';
+const WHATS_URL = 'https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/whatsapp';
 async function renderIntegracoesTab(container){
   container.innerHTML = `<div class="page-head"><h3>${tr('Integrações', 'Integrations')}</h3><p>${tr('Ligações a serviços externos. Cada cartão só abre quando clica.', 'Connections to outside services. Each card opens on click.')}</p></div>
     <details class="ig-card" id="ig_tv"><summary><span>${tr('Pesquisa na internet (Tavily)', 'Web search (Tavily)')}</span><span class="ig-badge" id="ig_tv_b">…</span></summary><div class="ig-corpo">
@@ -7331,12 +7341,13 @@ function criarSala({ chamar, chave, titulo, formato, aoMudarFormato, apenasVideo
   barra.addEventListener('click', procurar);
   // ---------- carregar a mídia ----------
   const aplicarMidia = (r) => { const antes = st.midia; st.midia = r; st.cenas = r.cenas || []; st.dur = r.estado === 'pronto' ? Number(r.segundos) : (st.cenas.length ? st.cenas[st.cenas.length - 1].t1 : 0);
-    if(r.estado === 'pronto'){ if(st.fonte !== r.audio_url){ st.fonte = r.audio_url; st.pronto = false; aviso.hidden = false; aviso.textContent = 'A carregar a voz…';
+    if(r.estado === 'pronto' && !r.audio_url){ aviso.hidden = false; aviso.textContent = 'Voz do telemóvel'; st.fonte = null; }
+    else if(r.estado === 'pronto'){ if(st.fonte !== r.audio_url){ st.fonte = r.audio_url; st.pronto = false; aviso.hidden = false; aviso.textContent = 'A carregar a voz…';
         salaAudioFonte(r.audio_url).then(u => { if(!st.vivo) return; audio.src = u; audio.load(); st.pronto = true; aviso.hidden = true; if(st.a_tocar && st.motor === 'aparelho') st.trocarParaAudio = true; else st.motor = 'audio'; },
           () => { aviso.hidden = false; aviso.textContent = 'Voz do telemóvel'; st.fonte = null; }); } }
-    else { aviso.hidden = false; aviso.textContent = r.estado === 'indisponivel' ? 'Voz do telemóvel' : 'A gravar a voz da aula…'; }
+    else { aviso.hidden = false; aviso.textContent = 'Voz do telemóvel'; }
     if(!antes || (antes.cenas || []).length !== st.cenas.length || antes.estado !== r.estado){ st.cena = -1; desenharCenas(); atualizar(); if(!st.a_tocar){ const c0 = st.cenas[0]; mostrarLegenda(''); } } };
-  const carregar = async () => { const r = await chamar({ acao: acaoMidia || 'aula_midia' }); if(!st.vivo) return; if(r && r.ok){ aplicarMidia(r); if(r.estado === 'a_preparar'){ clearTimeout(st.poll); st.poll = setTimeout(carregar, 9000); } } else { aviso.hidden = false; aviso.textContent = 'Sem ligação. A tentar de novo…'; clearTimeout(st.poll); st.poll = setTimeout(carregar, 15000); } };
+  const carregar = async () => { const r = await chamar({ acao: acaoMidia || 'aula_midia' }); if(!st.vivo) return; if(r && r.ok){ aplicarMidia(r); if(r.estado === 'a_preparar'){ clearTimeout(st.poll); st.poll = setTimeout(carregar, 30000); } } else { aviso.hidden = false; aviso.textContent = 'Sem ligação. A tentar de novo…'; clearTimeout(st.poll); st.poll = setTimeout(carregar, 15000); } };
   // ---------- professor ----------
   const msgs = $('.sa-msgs');
   const desenharConversa = () => { msgs.innerHTML = st.conversa.length ? st.conversa.map((m, i) => m.autor === 'aluno'
@@ -8953,7 +8964,7 @@ function resumoCurso(p){
   return [CURSO_MODALIDADES[p.curso_modalidade], duracaoCursoTexto(p), CURSO_NIVEIS[p.curso_nivel]].filter(Boolean).join(' · ');
 }
 function fotosProduto(p){
-  return [p.imagem_url, ...(Array.isArray(p.galeria) ? p.galeria : [])].filter(Boolean);
+  return [p.imagem_url, ...(Array.isArray(p.galeria) ? p.galeria : [])].filter(u => typeof pcViva === 'function' ? pcViva(u) : u);
 }
 async function enviarFotoVitrine(file){
   const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
@@ -9360,6 +9371,8 @@ async function renderProdutoDetalhe(produto){
     mediaArea.innerHTML = `<div class="produto-detalhe-media">${
       tipo === 'video'
         ? `<video src="${escAttr(produto.video_url)}" controls playsinline></video>`
+        : ehProdutoDigital(produto)
+          ? `<div class="pd-palco3d"><span class="pc-3d pc-3d-g"><img src="${escAttr(pcViva(fotoAtual) || pcImagem(produto))}" alt="${escAttr(produto.nome)}"></span></div>`
         : fotoAtual
           ? `<img src="${escAttr(fotoAtual)}" alt="${escAttr(produto.nome)}">`
           : `<div class="produto-capa sem-imagem" style="height:100%;">${capaFallbackProduto(produto.tipo)}</div>`

@@ -2,8 +2,8 @@ from pathlib import Path
 import sys
 
 SEO_FUNCTION = r'''// SEO e partilha públicos exclusivos do Placurso.
-const SB = 'https://ebdrrsrvjsdjthatfbcd.supabase.co';
-const ANON = 'sb_publishable_xCkqK8v-DGWq9qnfYSHfPQ_HW9dno1C';
+const SB = 'https://tgcdnmhhqrukjjeohhdj.supabase.co';
+const ANON = 'sb_publishable_AhO1lLje28vW7cHsCHg_Zg_sVA9N5k1';
 const SITE = 'https://placurso.netlify.app';
 const TYPES = ['ebook', 'combo', 'curso'];
 const HEADERS = { apikey: ANON, Authorization: 'Bearer ' + ANON };

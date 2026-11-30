@@ -3,8 +3,8 @@
   'use strict';
   if(window.PlacursoAnnanPersistence) return;
 
-  var PROJECT_URL='https://ebdrrsrvjsdjthatfbcd.supabase.co';
-  var PUBLISHABLE_KEY='sb_publishable_yGhE0wXCqPMKSMrc1xlzkw_1E8JmFD9';
+  var PROJECT_URL='https://tgcdnmhhqrukjjeohhdj.supabase.co';
+  var PUBLISHABLE_KEY='sb_publishable_AhO1lLje28vW7cHsCHg_Zg_sVA9N5k1';
   var CLIENT_KEY='placurso_annan_persistence_v1';
   var TABLE='annan_learning_events';
   var PROFILE_TABLE='annan_student_profiles';

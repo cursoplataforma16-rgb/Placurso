@@ -12,7 +12,7 @@ from patch_placurso_seo_function import SEO_FUNCTION, patch as patch_seo
 def test_seo_function_is_exclusively_placurso_and_valid() -> None:
     for marker in (
         "https://placurso.netlify.app",
-        "sb_publishable_xCkqK8v-DGWq9qnfYSHfPQ_HW9dno1C",
+        "sb_publishable_AhO1lLje28vW7cHsCHg_Zg_sVA9N5k1",
         "in.(ebook,combo,curso)",
         "/cursos/*",
         "/p/*",
