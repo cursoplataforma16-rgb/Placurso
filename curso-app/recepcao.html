@@ -166,6 +166,7 @@ main{max-width:520px;margin:0 auto;padding:14px 14px 90px}
 #ecra .res .aviso,#ecra .res .info{color:#4B5B73}
 .pulsa-ok{animation:pok .28s}.pulsa-er{animation:fer .3s}
 @keyframes pok{0%{box-shadow:0 0 0 0 rgba(30,122,79,.7)}100%{box-shadow:0 0 0 16px rgba(30,122,79,0)}}
+.pub-aads small{display:block;font-size:12px;color:#6B7A90;text-align:center}
 .vermais{display:block;margin-top:8px;text-align:center;text-decoration:none;background:var(--branco);color:var(--azul);border:2px solid var(--azul);font-weight:700;padding:11px;border-radius:10px}
 </style>
 </head>
@@ -269,7 +270,8 @@ function paginaConta(){
 }
 function ancoras(){
   return '<section class="sec"><h2>Livros</h2><div class="prods" id="ancLivros"></div><a class="vermais" href="/cursos?ver=livros">Ver mais livros</a></section>' +
-    '<section class="sec"><h2>Ferramentas</h2><div class="prods" id="ancFerr"></div><a class="vermais" href="/cursos?ver=ferramentas">Ver mais ferramentas</a></section>';
+    '<section class="sec"><h2>Ferramentas</h2><div class="prods" id="ancFerr"></div><a class="vermais" href="/cursos?ver=ferramentas">Ver mais ferramentas</a></section>' +
+    '<section class="sec pub-aads"><small>Publicidade</small><iframe data-aa="2462903" src="https://acceptable.a-ads.com/2462903/?size=Adaptive" title="Publicidade" loading="lazy" style="border:0;padding:0;width:100%;height:90px;overflow:hidden;display:block;margin:6px auto 0"></iframe></section>';
 }
 var vitrine = null;
 function ehFerr(p){ var t = (p.nome + ' ' + (p.ficheiro_url || '')).toLowerCase(); return /calculadora|planeador|planilha|ferramenta|gerador|simulador|controlo|offline|\bkit\b|modelos?\b|pack/.test(t); }
