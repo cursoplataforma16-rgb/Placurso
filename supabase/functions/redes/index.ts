@@ -70,7 +70,8 @@ async function login(rede: string) {
   }
   if (rede === 'youtube') {
     const id = await get('YOUTUBE_CLIENT_ID'); if (!id) return { erro: 'Falta o ID de cliente do Google.' };
-    return { url: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${id}&redirect_uri=${encodeURIComponent(CALLBACK_SITE)}&response_type=code&access_type=offline&prompt=consent&state=${st}&scope=${encodeURIComponent('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly')}` };
+    // Google volta direto à função (o reencaminhamento /api/redes do site não está publicado: Netlify sem créditos, 01/12/2026)
+    return { url: `https://accounts.google.com/o/oauth2/v2/auth?client_id=${id}&redirect_uri=${encodeURIComponent(CALLBACK)}&response_type=code&access_type=offline&prompt=consent&state=${st}&scope=${encodeURIComponent('https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly')}` };
   }
   return { erro: 'Rede desconhecida.' };
 }
@@ -106,7 +107,7 @@ async function callback(url: URL) {
       return fim('tiktok ligado');
     }
     if (rede === 'youtube') {
-      const body = new URLSearchParams({ code, client_id: await get('YOUTUBE_CLIENT_ID'), client_secret: await get('YOUTUBE_CLIENT_SECRET'), redirect_uri: CALLBACK_SITE, grant_type: 'authorization_code' });
+      const body = new URLSearchParams({ code, client_id: await get('YOUTUBE_CLIENT_ID'), client_secret: await get('YOUTUBE_CLIENT_SECRET'), redirect_uri: CALLBACK, grant_type: 'authorization_code' });
       const t = await fj('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
       if (!t.j.refresh_token) return fim('YouTube: ' + (t.j.error_description || 'sem token (remova o acesso em myaccount.google.com/permissions e tente de novo)'));
       await set('YT_REFRESH', t.j.refresh_token);
