@@ -4738,6 +4738,7 @@ async function renderLojaInfoprodutos(){
       ${cfg.aberta === false
         ? `<section class="pc-sec"><div class="empty-state"><div class="ic">○</div>A loja está temporariamente fechada. <a href="${linkWhatsapp('Olá! Vim da Plataforma Curso.')}" target="_blank" rel="noopener">Fale connosco no WhatsApp</a>.</div></section>`
         : `<section class="pc-sec" id="pcDestaque"><div class="pc-sec-cab"><h2>Livros</h2><span>Os 3 mais procurados</span></div><div class="pc-trilho" id="pcTrilho"><div class="pc-vazio">A carregar…</div></div><button type="button" class="pc-bt pc-bt-2" data-pc-vermais="livros" style="width:100%;margin-top:12px;">Ver mais livros</button></section>
+      <div id="pcAnuncio0"></div>
       <section class="pc-sec" id="pcDestaqueF"><div class="pc-sec-cab"><h2>Ferramentas</h2><span>Prontas a usar hoje</span></div><div class="pc-trilho" id="pcTrilhoF"><div class="pc-vazio">A carregar…</div></div><button type="button" class="pc-bt pc-bt-2" data-pc-vermais="ferramentas" style="width:100%;margin-top:12px;">Ver mais ferramentas</button></section>
       <section class="pc-sec" id="pcDiaWrap" style="display:none;"></section>
       <section class="pc-sec" id="pcProdutos" style="display:none;"><div class="pc-sec-cab"><h2>Prontos a usar hoje</h2><span id="pcConta"></span></div>
@@ -4764,7 +4765,7 @@ async function renderLojaInfoprodutos(){
   { const qp = new URLSearchParams(location.search); let parte = qp.get('parte') || ''; if(!parte){ try{ parte = localStorage.getItem('pc_parte') || ''; }catch(_e){} } pcMostrarParte(parte === 'cursos' ? 'cursos' : 'loja');
     app.querySelectorAll('[data-pc-parte-bt]').forEach(b => b.addEventListener('click', () => { pcMostrarParte(b.dataset.pcParteBt); if(window.medirEvento) medirEvento('parte_' + b.dataset.pcParteBt); document.querySelector('.pc-partes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     ligarDesafio(); if(qp.get('desafio')) setTimeout(() => document.getElementById('pcDesafio')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 400); }
-  pcCarregarAnuncios().then(() => { for(const [id, lugar] of [['pcAnuncio1', 'loja'], ['pcAnuncio2', 'cursos']]){ const el = document.getElementById(id); if(el){ el.innerHTML = pcAnuncioHTML(lugar); pcLigarAnuncios(el); } } });
+  pcCarregarAnuncios().then(() => { for(const [id, lugar] of [['pcAnuncio0', 'destaques'], ['pcAnuncio1', 'loja'], ['pcAnuncio2', 'cursos']]){ const el = document.getElementById(id); if(el){ el.innerHTML = pcAnuncioHTML(lugar); pcLigarAnuncios(el); } } });
   vendaCurso().catch(() => {});
   pcLigarMoeda(app, () => renderLojaInfoprodutos());
   metodoP.then(m => { const f = document.getElementById('pcMtFaixa'); if(f) f.innerHTML = pcMetodoFaixa(m); const w = document.getElementById('pcMetodoWrap'); if(w) w.innerHTML = pcMetodoHTML(m); });

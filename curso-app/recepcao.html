@@ -167,6 +167,7 @@ main{max-width:520px;margin:0 auto;padding:14px 14px 90px}
 .pulsa-ok{animation:pok .28s}.pulsa-er{animation:fer .3s}
 @keyframes pok{0%{box-shadow:0 0 0 0 rgba(30,122,79,.7)}100%{box-shadow:0 0 0 16px rgba(30,122,79,0)}}
 .pub-aads small{display:block;font-size:12px;color:#6B7A90;text-align:center}
+.pub-res{width:min(92vw,420px);background:#FFFFFF;border-radius:14px;padding:8px}
 .vermais{display:block;margin-top:8px;text-align:center;text-decoration:none;background:var(--branco);color:var(--azul);border:2px solid var(--azul);font-weight:700;padding:11px;border-radius:10px}
 </style>
 </head>
@@ -246,6 +247,7 @@ function paginaVisitante(){
     '<button class="cta" id="ctaJogar">' + (usadas >= GRATIS ? 'Desbloquear mais jogadas' : 'Jogar agora') + '</button></section>' +
     '<section class="sec"><h2>Escolha um desafio</h2><div class="jogos">' + JOGOS.map(cartaoJogo).join('') +
     '<a class="jogo" href="/jogos?jogo=biblia" style="text-decoration:none"><span class="ic">B</span><div><b>Quiz bíblico</b><span>Aprenda a Bíblia e a fé cristã a jogar.</span></div><em>Abrir</em></a></div></section>' +
+    '<section class="sec">' + pubAads() + '</section>' +
     '<section class="sec"><h2>Como funciona</h2><div class="passos">' +
     '<div class="passo"><i>1</i><div><b>Jogue grátis</b><br><span>' + GRATIS + ' jogadas para testar.</span></div></div>' +
     '<div class="passo"><i>2</i><div><b>Crie a sua conta</b><br><span>7 tentativas e 5 níveis em cada desafio.</span></div></div>' +
@@ -262,6 +264,7 @@ function paginaConta(){
     (estado && estado.premio ? '<section class="heroi sec"><h2>Prémio: ' + esc(estado.premio.nome) + '</h2><p>' + (estado.premio.estado === 'entregue' ? 'Entregue.' : 'Enviamos o acesso para o seu e-mail em até 24 horas.') + '</p><button class="cta" id="btnCurso">Escolher a minha formação</button></section>' : '') +
     '<section class="sec"><h2>Escolha o seu desafio</h2><div class="jogos">' + JOGOS.map(cartaoJogo).join('') +
     '<a class="jogo" href="/jogos?jogo=biblia" style="text-decoration:none"><span class="ic">B</span><div><b>Quiz bíblico</b><span>Aprenda a Bíblia e a fé cristã a jogar.</span></div><em>Abrir</em></a></div></section>' +
+    '<section class="sec">' + pubAads() + '</section>' +
     '<section class="sec"><h2>Benefícios por nível</h2><div class="passos">' +
     '<div class="passo"><i>2</i><div><b>+2 tentativas</b></div></div><div class="passo"><i>4</i><div><b>+3 tentativas</b></div></div>' +
     '<div class="passo"><i>5</i><div><b>Um livro ou ferramenta grátis</b><br><span>E acesso à escolha de qualquer curso (4 500 Kz).</span></div></div></div></section>' +
@@ -270,9 +273,9 @@ function paginaConta(){
 }
 function ancoras(){
   return '<section class="sec"><h2>Livros</h2><div class="prods" id="ancLivros"></div><a class="vermais" href="/cursos?ver=livros">Ver mais livros</a></section>' +
-    '<section class="sec"><h2>Ferramentas</h2><div class="prods" id="ancFerr"></div><a class="vermais" href="/cursos?ver=ferramentas">Ver mais ferramentas</a></section>' +
-    '<section class="sec pub-aads"><small>Publicidade</small><iframe data-aa="2462903" src="https://acceptable.a-ads.com/2462903/?size=Adaptive" title="Publicidade" loading="lazy" style="border:0;padding:0;width:100%;height:90px;overflow:hidden;display:block;margin:6px auto 0"></iframe></section>';
+    '<section class="sec"><h2>Ferramentas</h2><div class="prods" id="ancFerr"></div><a class="vermais" href="/cursos?ver=ferramentas">Ver mais ferramentas</a></section>';
 }
+function pubAads(){ return '<div class="pub-aads"><small>Publicidade</small><iframe data-aa="2462903" src="https://acceptable.a-ads.com/2462903/?size=Adaptive" title="Publicidade" loading="lazy" style="border:0;padding:0;width:100%;height:90px;overflow:hidden;display:block;margin:6px auto 0"></iframe></div>'; }
 var vitrine = null;
 function ehFerr(p){ var t = (p.nome + ' ' + (p.ficheiro_url || '')).toLowerCase(); return /calculadora|planeador|planilha|ferramenta|gerador|simulador|controlo|offline|\bkit\b|modelos?\b|pack/.test(t); }
 function pcCapa(titulo, tipo){
@@ -355,7 +358,7 @@ async function fim(j, n, valor){
     }
   }
   area('<div class="res ' + (passou ? 'subir' : 'flash-er') + '"><div class="' + (passou ? 'ok' : 'no') + '">' + (passou ? 'Nível ' + n + ' superado' : 'Ainda não foi desta') + '</div>' +
-    '<div class="n">' + esc(mostra) + '</div><div style="color:var(--suave)">' + rotulo + ' · objetivo: ' + esc(j.meta(n)) + '</div>' + extra + '</div>');
+    '<div class="n">' + esc(mostra) + '</div><div style="color:var(--suave)">' + rotulo + ' · objetivo: ' + esc(j.meta(n)) + '</div>' + extra + '</div>' + '<div class="pub-res">' + pubAads() + '</div>');
   var o = $('rOutra'); if(o) o.onclick = function(){ iniciar(j.id); };
   var of = $('rOferta'); if(of) of.onclick = oferta;
   var pr = $('rPremio'); if(pr) pr.onclick = escolhaFinal;
