@@ -8298,17 +8298,31 @@ async function renderChaveIA(container){
   const e = await redesChamar({ acao:'estado' });
   if(e.erro){ container.innerHTML = `<p class="pcx-muted">${esc(e.erro)}</p>`; return; }
   const ok = e.ia && e.ia.gemini;
-  container.innerHTML = `<div class="page-head"><h2>Chave da IA</h2><p>Usada para escrever livros, ferramentas e cursos com mais qualidade. Fica guardada no servidor e nunca volta a aparecer.</p></div>
+  container.innerHTML = `<div class="page-head"><h2>Chaves da IA e do vídeo</h2><p>Usada para escrever livros, ferramentas e cursos com mais qualidade. Fica guardada no servidor e nunca volta a aparecer.</p></div>
     <div class="pcx-card"><h4>Google Gemini ${ok ? '<span style="color:#1F7A55">· ligada</span>' : '<span style="color:#C0392B">· por ligar</span>'}</h4>
       <div class="field"><label>Cole aqui a chave (começa por AQ. ou AIza)</label><input type="password" autocomplete="off" id="ciaChave" placeholder="AQ..."></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-submit" id="ciaGuardar">Guardar e testar</button>${ok ? '<button class="icon-btn" id="ciaTestar">Testar de novo</button>' : ''}</div>
-      <div id="ciaMsg" style="margin-top:10px;font-weight:700"></div></div>`;
+      <div id="ciaMsg" style="margin-top:10px;font-weight:700"></div></div>
+    <div class="pcx-card" style="margin-top:14px"><h4>Serviço de vídeo (reels) ${e.video && e.video.ligado ? '<span style="color:#1F7A55">· ligado (' + esc(e.video.servico || '') + ')</span>' : '<span style="color:#C0392B">· por ligar</span>'}</h4>
+      <p class="pcx-muted" style="margin:0 0 10px">Os reels são feitos na nuvem deste serviço. O site e o GitHub só recebem o vídeo pronto.</p>
+      <div class="field"><label>Serviço</label><select id="vidProv"><option value="shotstack">Shotstack</option><option value="creatomate">Creatomate</option><option value="json2video">JSON2Video</option></select></div>
+      <div class="field"><label>Cole aqui a chave (API key) do serviço</label><input type="password" autocomplete="off" id="vidChave" placeholder="Chave do serviço"></div>
+      <button class="btn-submit" id="vidGuardar">Guardar e testar</button>
+      <div id="vidMsg" style="margin-top:10px;font-weight:700"></div></div>`;
   const msg = (t, bom) => { const m = container.querySelector('#ciaMsg'); m.textContent = t; m.style.color = bom ? '#1F7A55' : '#C0392B'; };
   container.querySelector('#ciaGuardar').addEventListener('click', async (ev) => {
     const v = container.querySelector('#ciaChave').value.trim(); if(!v) return msg('Cole a chave primeiro.');
     ev.target.disabled = true; msg('A testar a chave na Google…', true);
     const r = await redesChamar({ acao:'guardar', nome:'GEMINI_KEY', valor:v }); ev.target.disabled = false;
     if(r.ok){ container.querySelector('#ciaChave').value = ''; msg('Chave guardada e a funcionar ✓', true); setTimeout(() => renderChaveIA(container), 1500); } else msg(r.erro || 'Falhou.');
+  });
+  if(e.video && e.video.servico) container.querySelector('#vidProv').value = e.video.servico;
+  container.querySelector('#vidGuardar').addEventListener('click', async (ev) => {
+    const m = container.querySelector('#vidMsg'); const dz = (t, b) => { m.textContent = t; m.style.color = b ? '#1F7A55' : '#C0392B'; };
+    const v = container.querySelector('#vidChave').value.trim(); if(!v) return dz('Cole a chave primeiro.');
+    ev.target.disabled = true; dz('A testar a chave no serviço…', true);
+    const r = await redesChamar({ acao:'guardar', nome:'VIDEO_API_KEY', provedor: container.querySelector('#vidProv').value, valor:v }); ev.target.disabled = false;
+    if(r.ok){ container.querySelector('#vidChave').value = ''; dz('Chave guardada e a funcionar ✓', true); setTimeout(() => renderChaveIA(container), 1500); } else dz(r.erro || 'Falhou.');
   });
   container.querySelector('#ciaTestar')?.addEventListener('click', async () => { msg('A testar…', true); const r = await redesChamar({ acao:'testar_gemini' }); r.ok ? msg('A funcionar ✓', true) : msg(r.erro || 'Falhou.'); });
 }

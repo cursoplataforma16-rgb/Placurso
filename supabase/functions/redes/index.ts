@@ -8,7 +8,7 @@ const CALLBACK = `${URL_}/functions/v1/redes`; // Meta (já registado)
 const CALLBACK_SITE = 'https://placurso.netlify.app/api/redes'; // TikTok e Google: domínio do site
 const SITE = 'https://placurso.netlify.app';
 const CEOS = ['johnjunior.tchek@gmail.com', 'belcianycosmedionisio@gmail.com'];
-const PERMITIDOS = ['META_APP_ID', 'META_APP_SECRET', 'TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET', 'YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'GEMINI_KEY'];
+const PERMITIDOS = ['META_APP_ID', 'META_APP_SECRET', 'TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET', 'YOUTUBE_CLIENT_ID', 'YOUTUBE_CLIENT_SECRET', 'GEMINI_KEY', 'VIDEO_PROVEDOR', 'VIDEO_API_KEY'];
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
 const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
@@ -41,6 +41,19 @@ async function testarGemini(chave?: string) {
   return { ok: false, erro: 'A Google não respondeu: ' + (ultimo || 'sem resposta').slice(0, 160) };
 }
 
+const VIDEO_SERVICOS: Record<string, { nome: string; teste: (k: string) => Promise<Response> }> = {
+  shotstack: { nome: 'Shotstack', teste: (k) => fetch('https://api.shotstack.io/edit/stage/templates', { headers: { 'x-api-key': k }, signal: AbortSignal.timeout(15000) }) },
+  creatomate: { nome: 'Creatomate', teste: (k) => fetch('https://api.creatomate.com/v1/templates', { headers: { Authorization: 'Bearer ' + k }, signal: AbortSignal.timeout(15000) }) },
+  json2video: { nome: 'JSON2Video', teste: (k) => fetch('https://api.json2video.com/v2/movies', { headers: { 'x-api-key': k }, signal: AbortSignal.timeout(15000) }) },
+};
+async function testarVideo(prov?: string, chave?: string) {
+  const p = prov || await get('VIDEO_PROVEDOR'); const k = chave || await get('VIDEO_API_KEY');
+  const s = VIDEO_SERVICOS[String(p || '')]; if (!s) return { ok: false, erro: 'Escolha o serviço de vídeo.' };
+  if (!k) return { ok: false, erro: 'Falta a chave.' };
+  try { const r = await s.teste(k); if (r.status === 401 || r.status === 403) return { ok: false, erro: s.nome + ' recusou a chave.' }; return { ok: r.status < 500, servico: s.nome }; }
+  catch (e) { return { ok: false, erro: s.nome + ' não respondeu: ' + String((e as Error).message).slice(0, 80) }; }
+}
+
 async function estado() {
   const tem = async (n: string) => !!(await get(n));
   const { data: tk } = await db.from('tiktok_conta').select('nome,expira_em,ultimo_resultado').eq('id', 1).maybeSingle();
@@ -49,6 +62,7 @@ async function estado() {
     verificacoes: ((await db.from('segredos').select('nome').like('nome', 'VERIF:%')).data || []).map((x: any) => x.nome.slice(6)),
     chaves: { meta: (await tem('META_APP_ID')) && (await tem('META_APP_SECRET')), tiktok: (await tem('TIKTOK_CLIENT_KEY')) && (await tem('TIKTOK_CLIENT_SECRET')), youtube: (await tem('YOUTUBE_CLIENT_ID')) && (await tem('YOUTUBE_CLIENT_SECRET')) },
     ia: { gemini: await tem('GEMINI_KEY') },
+    video: { ligado: await tem('VIDEO_API_KEY'), servico: await get('VIDEO_PROVEDOR') },
     facebook: { ligado: await tem('META_PAGE_TOKEN'), nome: await get('META_PAGE_NOME') },
     instagram: { ligado: !!(await get('META_IG_ID')), nome: await get('META_IG_NOME') },
     tiktok: { ligado: !!tk?.nome, nome: tk?.nome || '', aviso: tk?.ultimo_resultado || '' },
@@ -246,8 +260,10 @@ Deno.serve(async (req) => {
     if (!PERMITIDOS.includes(b.nome) || !String(b.valor || '').trim()) return J({ erro: 'Campo inválido.' }, 400);
     const v = String(b.valor).trim();
     if (b.nome === 'GEMINI_KEY') { const t = await testarGemini(v); if (!t.ok) return J({ erro: t.erro }, 400); await set(b.nome, v); return J({ ok: true, teste: t }); }
+    if (b.nome === 'VIDEO_API_KEY') { const t = await testarVideo(String(b.provedor || ''), v); if (!t.ok) return J({ erro: t.erro }, 400); await set('VIDEO_PROVEDOR', String(b.provedor)); await set(b.nome, v); return J({ ok: true, teste: t }); }
     await set(b.nome, v); return J({ ok: true });
   }
+  if (a === 'testar_video') return J(await testarVideo());
   if (a === 'testar_gemini') return J(await testarGemini());
   if (a === 'login') return J(await login(String(b.rede)));
   if (a === 'desligar') {
