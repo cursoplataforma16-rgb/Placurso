@@ -229,6 +229,15 @@ async function carregarEstado(){
 }
 
 /* ---------- páginas ---------- */
+var CEO = false, CEO_EMAILS = ['johnjunior.tchek@gmail.com', 'belcianycosmedionisio@gmail.com'];
+function barraCEO(){
+  if(document.getElementById('ceoBarra')) return;
+  var b = document.createElement('div'); b.id = 'ceoBarra';
+  b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#14213D;color:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;font-size:13px;box-shadow:0 -6px 18px rgba(0,0,0,.25)';
+  b.innerHTML = '<span><b style="color:#F2C14E">Modo cliente</b> · teste do CEO, jogadas sem limite</span><button style="background:#F2C14E;color:#14213D;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px">Voltar ao painel</button>';
+  b.querySelector('button').onclick = function(){ try{ sessionStorage.removeItem('pc_modo_cliente'); }catch(e){} location.href = '/cursos'; };
+  document.body.appendChild(b); document.body.style.paddingBottom = '60px';
+}
 function nivelDe(id){ return estado && estado.jogos && estado.jogos[id] ? estado.jogos[id].nivel : 0; }
 function cartaoJogo(j){
   var n = nivelDe(j.id), barra = '';
@@ -325,9 +334,9 @@ function pulsar(ok){ var a = $('eArea'); a.classList.remove('pulsa-ok', 'pulsa-e
 function iniciar(id){
   var j = JOGOS.filter(function(x){ return x.id === id; })[0]; if(!j) return;
   if(!sessao && lerN('pc_rec_jogadas') >= GRATIS){ oferta(); return; }
-  if(sessao && estado && estado.restantes <= 0){ opcoesTentativas(false); return; }
+  if(sessao && estado && estado.restantes <= 0 && !CEO){ opcoesTentativas(false); return; }
   var n = sessao ? Math.min(5, nivelDe(id) + 1) : 1;
-  if(sessao && nivelDe(id) >= 5){ toast('Já completou os 5 níveis deste desafio.'); return; }
+  if(sessao && nivelDe(id) >= 5 && !CEO){ toast('Já completou os 5 níveis deste desafio.'); return; }
   abrirEcra(j.nome);
   area('<div class="jicone">' + esc(j.ic) + '</div><div class="jtit">' + esc(j.nome) + '</div><div class="meta-niv"><b>Nível ' + n + ' de 5</b><br>Objetivo: ' + esc(j.meta(n)) + (BENEF[n] && sessao ? '<br>Benefício: ' + esc(BENEF[n]) : '') + '</div><p class="info">' + esc(j.desc) + '</p><button class="grande" id="gComecar">Começar</button>');
   $('gComecar').onclick = function(){ medir('jogou_' + id); JOGAR[id](n, function(valor){ fim(j, n, valor); }); };
@@ -565,6 +574,15 @@ $('btnConta').onclick = async function(){
   desenhar();
   if(!sb) return;
   var s = await sb.auth.getSession(); sessao = s && s.data && s.data.session || null;
+  // CEO: nunca no ecrã comum; só entra aqui em modo cliente, aberto a partir do painel
+  var em = sessao && sessao.user && String(sessao.user.email || '').toLowerCase();
+  if(em && CEO_EMAILS.indexOf(em) >= 0){
+    var q = new URLSearchParams(location.search);
+    if(q.get('cliente') === '1'){ try{ sessionStorage.setItem('pc_modo_cliente', '1'); }catch(e){} }
+    var modo = false; try{ modo = sessionStorage.getItem('pc_modo_cliente') === '1'; }catch(e){}
+    if(!modo){ location.replace('/cursos'); return; }
+    CEO = true; barraCEO();
+  }
   if(sessao){ await carregarEstado(); desenhar(); if(new URLSearchParams(location.search).get('jogar')){ toast('Conta criada. Escolha o seu desafio.'); var jg = document.querySelector('.jogos'); if(jg) jg.scrollIntoView({ behavior:'smooth', block:'start' }); history.replaceState(null, '', '/'); } }
   sb.auth.onAuthStateChange(function(ev, se){ if(ev === 'SIGNED_OUT'){ sessao = null; estado = null; desenhar(); } });
 })();

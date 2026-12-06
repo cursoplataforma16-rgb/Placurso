@@ -1753,9 +1753,46 @@ function mensagemErroPublicacao(e, nomeBucket){
   }
   return 'Não foi possível publicar: ' + (msg || 'erro desconhecido');
 }
+function modoClienteCEO(){ try{ return sessionStorage.getItem('pc_modo_cliente') === '1'; }catch(_e){ return false; } }
+function renderComoCliente(container){
+  const ir = (url) => { try{ sessionStorage.setItem('pc_modo_cliente', '1'); }catch(_e){} location.href = url; };
+  container.innerHTML = `<div class="page-head"><h2>Ver como cliente</h2><p>Abre o site como uma pessoa comum, para testar e analisar. Jogadas sem limite, livros e ferramentas abrem sem pagar, aulas sem plano. Uma barra no fundo traz de volta ao painel.</p></div>
+    <div class="pcx-card" style="display:grid;gap:10px">
+      <button class="btn-submit" data-ir="/?cliente=1">Jogos (página de entrada)</button>
+      <button class="btn-submit" data-ir="/cursos?cliente=1">Loja: livros, resumos e ferramentas</button>
+      <button class="btn-submit" data-ir="/cursos?cliente=1&aprender=1">Aulas com o ANNAN</button>
+      <button class="btn-submit" data-ir="/jogos?cliente=1">Quiz bíblico e desafio do dia</button>
+    </div>`;
+  container.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => ir(b.dataset.ir)));
+}
+function barraModoCliente(){
+  if(document.getElementById('ceoBarra')) return;
+  const b = document.createElement('div'); b.id = 'ceoBarra';
+  b.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#14213D;color:#FFFFFF;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;font-size:13px;box-shadow:0 -6px 18px rgba(0,0,0,.25)';
+  b.innerHTML = '<span><b style="color:#F2C14E">Modo cliente</b> · teste do CEO, tudo abre sem pagar</span><button style="background:#F2C14E;color:#14213D;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:13px">Voltar ao painel</button>';
+  b.querySelector('button').onclick = () => { try{ sessionStorage.removeItem('pc_modo_cliente'); }catch(_e){} location.href = '/cursos'; };
+  document.body.appendChild(b); document.body.style.paddingBottom = '60px';
+}
+async function abrirComoCEO(p){
+  let cam = String(p.ficheiro_url || '').replace(/^\/+/, '');
+  if(!cam){ alert('Este produto não tem ficheiro guardado.'); return; }
+  try{
+    if(cam.endsWith('/')){
+      const { data } = await sb.storage.from('curso-ebooks').list(cam.slice(0, -1));
+      const f = (data || []).find(x => x.name && !x.name.startsWith('.'));
+      if(!f){ alert('Este combo não tem ficheiros na pasta. Abra cada item do combo na loja.'); return; }
+      cam = cam + f.name;
+    }
+    const { data, error } = await sb.storage.from('curso-ebooks').createSignedUrl(cam, 3600);
+    if(error || !data) throw error || new Error('sem link');
+    window.open(data.signedUrl, '_blank', 'noopener');
+  }catch(e){ alert('Não foi possível abrir: ' + ((e && e.message) || 'erro')); }
+}
 async function routeByUsuario(){
   await carregarConfiguracoesSistema();
-  if(currentUsuario.papel === 'ceo'){ renderCeoShell(); }
+  if(currentUsuario.papel === 'ceo' && new URLSearchParams(location.search).get('cliente') === '1'){ try{ sessionStorage.setItem('pc_modo_cliente', '1'); }catch(_e){} }
+  if(currentUsuario.papel === 'ceo' && modoClienteCEO()){ barraModoCliente(); renderVitrineLoja(); }
+  else if(currentUsuario.papel === 'ceo'){ renderCeoShell(); }
   else if(currentUsuario.estado === 'rejeitado'){ renderRejected(); }
   else { renderVitrineLoja(); }
 }
@@ -2275,14 +2312,14 @@ async function renderAbaAnnan(container, aba){
 }
 const ceoUltimoSub = {};
 const CEO_SECOES = [
-  { id:'inicio', ic:'🏠', nome:'Início', itens:[['home','Visitantes']] },
+  { id:'inicio', ic:'🏠', nome:'Início', itens:[['home','Visitantes'], ['como_cliente','Ver como cliente']] },
   { id:'annan', ic:'🧠', nome:'ANNAN', itens:[['annan','ANNAN'], ['fases_annan','Fases do ANNAN'], ['pedidos_annan','Pedidos do ANNAN'], ['tarefas_annan','Tarefas do ANNAN'], ['bancada_annan','Bancada do ANNAN'], ['casa_annan','Casa do ANNAN'], ['apicurso','Cérebro'], ['midias','Biblioteca do atendente'], ['atendente','Atendente'], ['atendimento','Conversas']] },
   { id:'curso', ic:'🛒', nome:'Plataforma Curso', itens:[['produtos_ceo','Produtos e preços'], ['mentoria_ceo','Mentoria'], ['alunos_ceo','Alunos do ANNAN'], ['trabalhos_ceo','Trabalhos pagos'], ['livroscursos','Editar livros e cursos'], ['infoloja','Loja'], ['recebimentos','Recebimentos'], ['biblioteca','Ficheiros'], ['fabrica','Fábrica'], ['oportunidades','Oportunidades'], ['ferramentas','Ferramentas']] },
   { id:'marketing', ic:'📣', nome:'Marketing', itens:[['posts_auto','Posts automáticos'], ['redes_ceo','Redes sociais'], ['aprovacao_apps','Aprovação das apps'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
   { id:'sistema', ic:'⚙️', nome:'Sistema', itens:[['chave_ia','Chave da IA'], ['membros','Membros'], ['continuidade','Cópias'], ['integracoes','Integrações'], ['hub','Tudo']] }
 ];
 function ceoGrupos(abasAnnan, escondidas){
-  const fixos = ['home', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia', 'aprovacao_apps', 'posts_auto'];
+  const fixos = ['home', 'como_cliente', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia', 'aprovacao_apps', 'posts_auto'];
   return CEO_SECOES.map(s => ({
     id: s.id, ic: s.ic, titulo: s.nome,
     itens: [...s.itens, ...(s.id === 'annan' ? (abasAnnan || []).map(a => ['aba_' + a.chave, a.titulo]) : [])]
@@ -2771,6 +2808,7 @@ async function renderCeoShell(){
   if(ceoTab === 'visitantes') await renderVisitantesCEO(content);
   if(ceoTab === 'redes_ceo') await renderRedesCEO(content);
   if(ceoTab === 'chave_ia') await renderChaveIA(content);
+  if(ceoTab === 'como_cliente') renderComoCliente(content);
   if(ceoTab === 'aprovacao_apps') renderAprovacaoApps(content);
   if(ceoTab === 'posts_auto') await renderPostsAuto(content);
   if(ceoTab === 'jogos_ceo') await renderJogosCEO(content);
@@ -4475,7 +4513,7 @@ function pcCartao(p, avaliacoes){
       <span class="pc-tag">${esc(pcTipo(p))}</span>${Number(p.vendas_count) >= 3 ? '<span class="pc-tag pc-tag-r">Mais procurado</span>' : ''}</div>
     <div class="pc-corpo"><h3>${esc(pcNome(p))}</h3><p>${esc(pcBeneficio(p))}</p>
       ${media ? `<div class="pc-est">${'★'.repeat(Math.round(media))}${'☆'.repeat(5 - Math.round(media))} <span>(${av.total})</span></div>` : ''}
-      <div class="pc-pe"><b>${pcPreco(p)}</b><button type="button" class="pc-comprar" data-pc-comprar="${escAttr(p.id)}">Comprar</button></div></div>
+      <div class="pc-pe"><b>${pcPreco(p)}</b><button type="button" class="pc-comprar" data-pc-comprar="${escAttr(p.id)}">${(typeof modoClienteCEO === 'function' && modoClienteCEO() && currentUsuario && currentUsuario.papel === 'ceo') ? 'Abrir' : 'Comprar'}</button></div></div>
   </article>`;
 }
 function pcBibliotecaLer(){ try{ const l = JSON.parse(localStorage.getItem('pc_biblioteca') || '[]'); return Array.isArray(l) ? l : []; }catch(_e){ return []; } }
@@ -9601,6 +9639,7 @@ function abrirAppExpress(){
 }
 async function copiarTexto(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(_e){ try{ const x = document.createElement('textarea'); x.value = t; document.body.appendChild(x); x.select(); document.execCommand('copy'); x.remove(); return true; }catch(_e2){ return false; } } }
 async function compraRapida(p){
+  if(currentUsuario && currentUsuario.papel === 'ceo' && modoClienteCEO()){ return abrirComoCEO(p); }
   const cfg = await carregarConfigPagamentoAuto();
   const auto = !!(cfg && cfg.gpo);
   let guardado = {}; try{ guardado = JSON.parse(localStorage.getItem('dv_cliente') || '{}') || {}; }catch(_e){}
