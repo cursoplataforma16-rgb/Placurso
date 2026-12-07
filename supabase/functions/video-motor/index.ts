@@ -65,10 +65,13 @@ REGRAS DE ESCRITA:
 - "ecra" = texto grande no ecrã, até 6 palavras, que se percebe sem som (não repete a fala palavra a palavra).
 - "destaque" = 1 palavra da fala que deve aparecer a cor.
 - "visual" = um de: "pessoa" (situação do dia a dia), "capa" (mostrar o produto), "telemovel" (passos num telemóvel), "lista" (2 a 3 itens curtos em "itens"), "numero" (um número verdadeiro e simples em "itens"[0]), "link" (só na cena 6).
+- Ritmo: nada de apresentação, logótipo ou "olá" no início; a primeira palavra já é o gancho. Sem pausas mortas.
+- Ciclo: a última frase deve ligar-se à primeira (quem vê até ao fim quer rever), sem deixar de dizer o link.
+- "titulo_yt": título para o YouTube Shorts, até 55 caracteres, começa pela palavra que as pessoas procuram (ex.: "Concentração:", "Binance:", "Entrevista de emprego:"), promete um benefício concreto ou abre uma curiosidade; nunca o nome do produto sozinho; sem emojis.
 - "legenda": 3 a 5 linhas curtas; 1.ª linha = gancho; inclui o endereço completo https; termina com uma pergunta que convida a comentar (sem pedir gostos nem partilhas).
 - "comentario": o primeiro comentário da página, com o endereço completo e 1 frase de ajuda.
 - "hashtags": 3 a 5 palavras reais e procuradas, em português, ligadas ao tema (ex.: #aprender #produtividade #estudar), nunca inventadas.
-Respondes SÓ com JSON: {"titulo":"","estrutura":"","gancho":"","cenas":[{"fala":"","ecra":"","destaque":"","visual":"","itens":[]}],"legenda":"","comentario":"","hashtags":""}`;
+Respondes SÓ com JSON: {"titulo":"","titulo_yt":"","estrutura":"","gancho":"","cenas":[{"fala":"","ecra":"","destaque":"","visual":"","itens":[]}],"legenda":"","comentario":"","hashtags":""}`;
 
 const ALVOS: Record<string, { link: string; dito: string; tema: string }> = {
   site: { link: SITE + '/links', dito: 'placurso ponto netlify ponto app barra links', tema: 'convidar a experimentar grátis os desafios de 60 segundos e as aulas da Plataforma Curso (treinar o raciocínio, aprender um passo por dia)' },
@@ -130,6 +133,7 @@ NÃO REPITAS estes ganchos nem esta estrutura seguida: ${(rec || []).map((r: A) 
     objetivo, produto_id: p?.id || null,
     titulo: limpa(r.titulo).slice(0, 120), gancho: cenas[0].fala, estrutura: limpa(r.estrutura).slice(0, 40),
     cenas, legenda: legenda.slice(0, 2000), comentario: comentario.slice(0, 600),
+    externo: { titulo_yt: pt(limpa(r.titulo_yt || r.titulo)).slice(0, 60) },
     hashtags: limpa(r.hashtags).split(/[\s,]+/).filter(Boolean).map(h => '#' + h.replace(/^#+/, '')).slice(0, 5).join(' '),
     // TikTok proíbe conteúdo de marca de cripto: estes vídeos ficam para Facebook, Instagram e YouTube.
     // Temas íntimos ou sexuais também ficam fora do TikTok (regras de conteúdo sexual e de menores).
@@ -247,7 +251,7 @@ async function publicarYoutube(r: A) {
   const tk = t.j.access_token; if (!tk) return { erro: 'youtube token' };
   const v = await fetch(r.video_url); if (!v.ok) return { erro: 'video ' + v.status };
   const bytes = new Uint8Array(await v.arrayBuffer());
-  const meta = { snippet: { title: (String(r.titulo || r.gancho || 'Plataforma Curso').slice(0, 90) + ' #shorts'), description: textoPost(r).slice(0, 4900), categoryId: '27' }, status: { privacyStatus: 'public', selfDeclaredMadeForKids: false } };
+  const meta = { snippet: { title: (String(r.externo?.titulo_yt || r.titulo || r.gancho || 'Plataforma Curso').slice(0, 85) + ' #shorts'), tags: String(r.hashtags || '').replace(/#/g, '').split(/\s+/).filter(Boolean).slice(0, 8), defaultLanguage: 'pt', defaultAudioLanguage: 'pt', description: textoPost(r).slice(0, 4900), categoryId: '27' }, status: { privacyStatus: 'public', selfDeclaredMadeForKids: false } };
   const ini = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': 'video/*', 'X-Upload-Content-Length': String(bytes.length) }, body: JSON.stringify(meta) });
   const loc = ini.headers.get('location'); if (!loc) return { erro: 'youtube recusou ' + ini.status };
   const up = await fj(loc, { method: 'PUT', headers: { 'Content-Type': 'video/*', 'Content-Length': String(bytes.length) }, body: bytes });
