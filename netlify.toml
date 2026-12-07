@@ -1,6 +1,8 @@
 [build]
   command = "python3 scripts/build_netlify.py && python3 scripts/strategic_games_patch.py && python3 scripts/strategic_decision_game.py && python3 scripts/patch_static_seo_routes.py && python3 scripts/add_curso_app.py"
   publish = "public"
+  # Não gastar créditos: só monta o site quando mudam ficheiros do site (não vídeos, diagnóstico, funções Supabase nem trabalhos do GitHub).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':!.github' ':!supabase' ':!scripts/diag_site.py' ':!scripts/render_videos.py'"
 
 [functions]
   directory = "netlify/functions"
