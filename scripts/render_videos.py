@@ -1,5 +1,5 @@
 """Grava sozinho os vídeos da Plataforma Curso (GitHub Actions, grátis em repositório público).
-# Vídeos dos jogos: o desenho vem de vmJogo + vmGravar (curso-app/index.html), com "para que serve" em cada jogo.
+# Vídeos dos jogos: o desenho vem de vmJogo + vmGravar (curso-app/index.html), com "para que serve" em cada jogo. 
 
 1. Prova a identidade ao video-motor com o token OIDC do GitHub (sem segredos no repositório).
 2. Pede os roteiros já com voz e sem vídeo (render_fila) e um endereço de envio assinado para cada um.
