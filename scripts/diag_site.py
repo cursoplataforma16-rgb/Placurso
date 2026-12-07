@@ -36,4 +36,11 @@ with sync_playwright() as p:
     b.close()
 json.dump(r, open('diag/resultado.json','w'), ensure_ascii=False, indent=1)
 print(json.dumps(r, ensure_ascii=False, indent=1))
-# segunda verificação: anúncio 300x250
+
+# Fotogramas de um vídeo do motor (para conferir o desenho): VIDEO_URL no trabalho.
+V = os.environ.get('VIDEO_URL', '')
+if V:
+    import subprocess, urllib.request
+    urllib.request.urlretrieve(V, 'v.mp4')
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', 'v.mp4', '-vf', 'fps=1/2,scale=270:-1,tile=6x2', '-frames:v', '1', 'diag/video.jpg'])
+    os.remove('v.mp4')
