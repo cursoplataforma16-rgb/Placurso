@@ -309,14 +309,14 @@ function paginaConta(){
   $('raiz').innerHTML =
     '<div class="barra-conta"><div><b>' + r + ' tentativas</b><br><span style="color:var(--suave)">Errar gasta 1. Passar de nível não gasta.</span></div><button id="btnMais">Mais tentativas</button></div>' +
     (estado && estado.pendentes ? '<p class="aviso">Tem ' + estado.pendentes + ' pagamento(s) à espera de confirmação.</p>' : '') +
-    (feito && !(estado && estado.premio) ? '<section class="heroi sec subir"><h1>Chegou ao nível 5</h1><p>Escolha um curso ou um livro/ferramenta grátis.</p><button class="cta ouro" id="btnPremio">Escolher agora</button></section>' : '') +
-    (estado && estado.premio ? '<section class="heroi sec"><h2>Prémio: ' + esc(estado.premio.nome) + '</h2><p>' + (estado.premio.estado === 'entregue' ? 'Entregue.' : 'Enviamos o acesso para o seu e-mail em até 24 horas.') + '</p><button class="cta" id="btnCurso">Escolher a minha formação</button></section>' : '') +
+    (feito && !(estado && estado.premio) ? '<section class="heroi sec subir"><h1>Chegou ao nível 5</h1><p>Ganhou um livro ou ferramenta grátis. Escolha e abra já.</p><button class="cta ouro" id="btnPremio">Escolher o meu prémio</button></section>' : '') +
+    (estado && estado.premio ? '<section class="heroi sec"><h2>Prémio: ' + esc(estado.premio.nome) + '</h2><p>É seu, grátis. Abra quando quiser.</p><button class="cta ouro" id="btnAbrirPremio">Abrir o meu prémio</button><button class="cta contorno" id="btnCurso">Ver cursos (pagos)</button></section>' : '') +
     '<section class="sec"><h2>Escolha o seu desafio</h2><div class="jogos">' + JOGOS.map(cartaoJogo).join('') +
     '<a class="jogo" href="/jogos?jogo=biblia" style="text-decoration:none"><span class="ic">B</span><div><b>Quiz bíblico</b><span>Aprenda a Bíblia e a fé cristã a jogar.</span></div><em>Abrir</em></a></div></section>' +
     '<section class="sec">' + pubAads() + '</section>' +
     '<section class="sec"><h2>Benefícios por nível</h2><div class="passos">' +
     '<div class="passo"><i>2</i><div><b>+2 tentativas</b></div></div><div class="passo"><i>4</i><div><b>+3 tentativas</b></div></div>' +
-    '<div class="passo"><i>5</i><div><b>Um livro ou ferramenta grátis</b><br><span>E acesso à escolha de qualquer curso (4 500 Kz).</span></div></div></div></section>' +
+    '<div class="passo"><i>5</i><div><b>Um livro ou ferramenta grátis</b><br><span>Abre logo, sem pagar nada. Os cursos completos são à parte.</span></div></div></div></section>' +
     rodape();
   ligar();
 }
@@ -359,6 +359,7 @@ function ligar(){
   var m = $('btnMais'); if(m) m.onclick = function(){ opcoesTentativas(true); };
   var p = $('btnPremio'); if(p) p.onclick = escolhaFinal;
   var k = $('btnCurso'); if(k) k.onclick = escolherCurso;
+  var ap = $('btnAbrirPremio'); if(ap) ap.onclick = abrirPremio;
 }
 function desenhar(){ if(sessao) paginaConta(); else paginaVisitante(); $('btnConta').textContent = sessao ? 'Sair' : 'Entrar'; pintarAncoras(); }
 
@@ -418,7 +419,7 @@ async function fim(j, n, valor){
 function oferta(){
   medir('viu_oferta');
   abrirEcra('A sua formação');
-  area('<div class="res subir"><h1>Quer treinar a sério?</h1><p style="color:var(--suave)">Com a conta tem 7 tentativas, 5 níveis por desafio e, no nível 5, um livro ou ferramenta grátis e a formação que escolher.</p>' +
+  area('<div class="res subir"><h1>Quer treinar a sério?</h1><p style="color:var(--suave)">Com a conta tem 7 tentativas, 5 níveis por desafio e, no nível 5, um livro ou ferramenta grátis que abre logo.</p>' +
     '<button class="cta" id="aceitar">Aceitar formação</button><button class="cta contorno" id="depois">Agora não</button></div>');
   $('aceitar').onclick = function(){ medir('aceitou_formacao'); try{ localStorage.setItem('pc_volta', JSON.stringify({ url:'/?jogar=1', t:Date.now() })); }catch(e){} location.href = '/cursos?entrar=1'; };
   $('depois').onclick = fecharEcra;
@@ -486,8 +487,8 @@ function pagar(tipo, metodo, produto){
 function escolhaFinal(){
   abrirEcra('Parabéns');
   area('<div class="res subir"><div class="ok">Passou no desafio</div><h1>O que quer agora?</h1>' +
-    '<div class="opcoes"><button class="op" id="fCurso"><div><b>Fazer um curso</b><span>Escolha qualquer curso · 4 500 Kz ou US$ 5,00 (Binance ou Bybit)</span></div><i>Escolher</i></button>' +
-    '<button class="op" id="fLivro"><div><b>Livro ou ferramenta grátis</b><span>Da nossa biblioteca, como prémio</span></div><i>Escolher</i></button></div></div>');
+    '<div class="opcoes"><button class="op" id="fLivro"><div><b>O seu prémio: livro ou ferramenta grátis</b><span>Escolha e abra logo, sem pagar nada</span></div><i>Escolher</i></button>' +
+    '<button class="op" id="fCurso"><div><b>Também quer um curso completo? (opcional)</b><span>Os cursos são pagos: 4 500 Kz ou US$ 5,00</span></div><i>Ver</i></button></div></div>');
   $('fCurso').onclick = escolherCurso;
   $('fLivro').onclick = escolherPremio;
 }
@@ -506,8 +507,19 @@ async function escolherPremio(){
     if(!sel){ $('prMsg').innerHTML = '<p class="erro">Escolha um produto.</p>'; return; }
     var r = await rpc('jogo_premio', { p_produto: sel });
     if(r.erro){ $('prMsg').innerHTML = '<p class="erro">' + esc(r.erro) + '</p>'; return; }
-    medir('escolheu_premio'); await carregarEstado(); escolherCurso();
+    medir('escolheu_premio'); await carregarEstado(); abrirPremio();
   };
+}
+/* O prémio abre logo (função jogo-premio): nada de pagamento depois de ganhar. */
+async function abrirPremio(){
+  abrirEcra('O seu prémio'); area('<p class="info">A preparar o seu prémio…</p>');
+  var r = null; try{ var x = await sb.functions.invoke('jogo-premio', { body: {} }); r = x.data; if(x.error){ try{ r = await x.error.context.json(); }catch(e){ r = { erro: 'Não foi possível abrir agora. Tente outra vez.' }; } } }catch(e){ r = { erro: 'Sem ligação. Tente outra vez.' }; }
+  if(!r || r.erro){ area('<div class="res"><h1>Quase lá</h1><p class="erro">' + esc((r && r.erro) || 'Tente outra vez.') + '</p><button class="cta" id="prDeNovo">Tentar outra vez</button></div>'); $('prDeNovo').onclick = abrirPremio; return; }
+  medir('abriu_premio');
+  area('<div class="res subir"><div class="ok">Prémio entregue, grátis</div><h1>' + esc(r.nome) + '</h1><p style="color:var(--suave)">Toque para abrir. O link vale 7 dias; pode voltar aqui e abrir outra vez sempre que quiser.</p>' +
+    r.links.map(function(l){ return '<a class="cta ouro" style="display:block;text-align:center;text-decoration:none;margin:10px 0" href="' + esc(l.url) + '" target="_blank" rel="noopener">Abrir: ' + esc(l.nome) + '</a>'; }).join('') +
+    '<button class="cta contorno" id="prFechar">Voltar aos jogos</button><p style="margin-top:14px;font-size:13px;color:var(--suave)">Opcional: também temos cursos completos (pagos). <a href="#" id="prCursos">Ver cursos</a></p></div>');
+  $('prFechar').onclick = fecharEcra; $('prCursos').onclick = function(e){ e.preventDefault(); escolherCurso(); };
 }
 async function escolherCurso(){
   abrirEcra('A sua formação'); area('<p class="info">A carregar…</p>');
