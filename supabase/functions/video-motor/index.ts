@@ -127,6 +127,8 @@ NÃO REPITAS estes ganchos nem esta estrutura seguida: ${(rec || []).map((r: A) 
     itens: (Array.isArray(c.itens) ? c.itens : []).slice(0, 3).map((x: A) => pt(limpa(x)).slice(0, 40)),
   })).filter((c: A) => c.fala);
   if (cenas.length < 4) throw new Error('roteiro_curto');
+  // O endereço já aparece no cartão do fim: o texto grande da última cena é uma chamada curta.
+  const ult = cenas[cenas.length - 1]; if (/netlify|\.app|https?:|\//i.test(ult.ecra || '')) ult.ecra = ({ jogos: 'Jogue grátis agora', binance: 'Abra a sua conta', bybit: 'Peça o seu cartão', produto: 'Veja o guia', loja: 'Veja a loja' } as Record<string, string>)[objetivo] || 'Experimente grátis';
   // Vídeo dos jogos: as cenas do meio mostram sempre o jogo a acontecer (a memória com o erro fácil é obrigatória).
   if (objetivo === 'jogos') {
     if (!cenas.some((c: A) => c.visual === 'jogo_memoria')) cenas[1].visual = 'jogo_memoria';
