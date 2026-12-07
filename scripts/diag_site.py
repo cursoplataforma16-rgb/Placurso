@@ -40,7 +40,10 @@ print(json.dumps(r, ensure_ascii=False, indent=1))
 # Fotogramas de um vídeo do motor (para conferir o desenho): VIDEO_URL no trabalho.
 V = os.environ.get('VIDEO_URL', '')
 if V:
-    import subprocess, urllib.request
-    urllib.request.urlretrieve(V, 'v.mp4')
-    subprocess.run(['ffmpeg', '-v', 'error', '-i', 'v.mp4', '-vf', 'fps=1/2,scale=270:-1,tile=6x2', '-frames:v', '1', 'diag/video.jpg'])
-    os.remove('v.mp4')
+    import subprocess
+    try:
+        subprocess.run(['curl', '-sSL', '-A', 'Mozilla/5.0', '-o', 'v.mp4', V], check=True)
+        r2 = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'v.mp4', '-vf', 'fps=1/2,scale=270:-1,tile=6x2', '-frames:v', '1', 'diag/video.jpg'], capture_output=True, text=True)
+        open('diag/video_log.txt', 'w').write(r2.stderr[-2000:])
+    except Exception as e:
+        open('diag/video_log.txt', 'w').write(str(e))
