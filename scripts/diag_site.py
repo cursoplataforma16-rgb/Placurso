@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.screenshot(path='diag/pagina.png', full_page=True)
     r['aads_pedidos'] = aads; r['erros'] = erros[:30]; r['bytes'] = tam['bytes']
     r['titulo'] = pg.title()
-    r['selo'] = pg.evaluate("""() => { const out = []; document.querySelectorAll('body *').forEach(e => { if(e.shadowRoot) out.push('shadow:' + e.tagName + '#' + e.id + '.' + e.className); }); [...document.querySelectorAll('body > *')].slice(-8).forEach(e => out.push(e.tagName + '#' + e.id + '.' + String(e.className).slice(0,60) + ' :: ' + e.outerHTML.slice(0, 200))); return out; }""")
+    r['selo'] = pg.evaluate("""() => { const out = []; document.querySelectorAll('body *').forEach(e => { if(e.shadowRoot) out.push('shadow:' + e.tagName + '#' + e.id + '.' + e.className); }); [...document.querySelectorAll('body > *')].slice(-8).forEach(e => out.push(e.tagName + '#' + e.id + '.' + String(e.className).slice(0,60) + ' :: ' + e.outerHTML.slice(0, 200))); const b = document.getElementById('nl-badge-frame'); out.unshift('SELO visivel: ' + (b ? getComputedStyle(b).display !== 'none' : 'nao existe')); return out; }""")
     b.close()
 json.dump(r, open('diag/resultado.json','w'), ensure_ascii=False, indent=1)
 print(json.dumps(r, ensure_ascii=False, indent=1))
