@@ -173,6 +173,45 @@ main{max-width:520px;margin:0 auto;padding:14px 14px 90px}
 </head>
 <body>
 <header class="topo"><img src="/curso-icon-192.png" alt=""><b>PLATAFORMA CURSO</b><button class="btn-topo" id="btnConta">Entrar</button></header>
+<div id="instBar" class="inst-bar" hidden><img src="/curso-icon-192.png" alt=""><div><b>Instale a app grátis</b><span>Jogue e treine com um toque, sem procurar o site.</span></div><button type="button" id="instOk">Instalar</button><button type="button" id="instX" aria-label="Fechar">×</button></div>
+<div id="instAjuda" class="inst-ajuda" hidden><div><b id="instTit">Como instalar</b><p id="instTxt"></p><button type="button" id="instFechar">Percebi</button></div></div>
+<style>
+.inst-bar{position:sticky;top:48px;z-index:19;display:flex;align-items:center;gap:10px;background:#1B8A83;color:#fff;padding:10px 12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.inst-bar[hidden],.inst-ajuda[hidden]{display:none}
+.inst-bar img{width:38px;height:38px;border-radius:9px;background:#fff;flex:none}
+.inst-bar div{flex:1;min-width:0;line-height:1.25}.inst-bar b{display:block;font-size:15px}.inst-bar span{font-size:12.5px;opacity:.92}
+.inst-bar #instOk{flex:none;min-height:42px;padding:0 16px;border:0;border-radius:10px;background:#fff;color:#14284B;font-weight:800;font-size:15px;cursor:pointer}
+.inst-bar #instX{flex:none;background:none;border:0;color:#fff;font-size:22px;opacity:.8;padding:0 2px;cursor:pointer}
+.inst-ajuda{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.inst-ajuda>div{background:#fff;color:#14284B;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:20px 18px 26px}
+.inst-ajuda p{font-size:15px;line-height:1.5;margin:8px 0 14px}
+.inst-ajuda button{width:100%;min-height:46px;border:0;border-radius:12px;background:#14284B;color:#fff;font-weight:800;font-size:15px}
+</style>
+<script>
+/* Convite para instalar a app, sempre visível no topo (pedido do CEO, 07/12/2026). */
+(function(){
+  var pedido = null, bar = document.getElementById('instBar');
+  function emApp(){ try{ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true || /; wv\)|PlataformaApp/.test(navigator.userAgent); }catch(e){ return false; } }
+  function med(ev){ try{ if(window.medirEvento) window.medirEvento(ev); }catch(e){} }
+  addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); pedido = e; });
+  addEventListener('appinstalled', function(){ bar.hidden = true; med('instalou_app'); });
+  var fechado = 0; try{ fechado = Number(localStorage.getItem('inst_fechado') || 0); }catch(e){}
+  if(emApp() || Date.now() - fechado < 864e5) return;
+  bar.hidden = false;
+  function ajuda(t){ document.getElementById('instTxt').textContent = t; document.getElementById('instAjuda').hidden = false; }
+  document.getElementById('instFechar').onclick = function(){ document.getElementById('instAjuda').hidden = true; };
+  document.getElementById('instX').onclick = function(){ bar.hidden = true; try{ localStorage.setItem('inst_fechado', String(Date.now())); }catch(e){} };
+  document.getElementById('instOk').onclick = function(){
+    med('clicou_instalar');
+    if(pedido){ pedido.prompt(); pedido = null; return; }
+    var ua = navigator.userAgent || '';
+    if(/FBAN|FBAV|Instagram|TikTok|musical_ly|Bytedance/i.test(ua)) return ajuda('Está dentro do Facebook, Instagram ou TikTok. Toque nos três pontos no canto de cima e escolha "Abrir no navegador" (Chrome). Depois toque outra vez em Instalar.');
+    if(/iphone|ipad|ipod/i.test(ua)) return ajuda('No iPhone: toque em Partilhar (o quadrado com a seta para cima, em baixo no Safari) e depois em "Adicionar ao ecrã principal".');
+    if(/android/i.test(ua)) return ajuda('No Chrome: toque nos três pontos no canto de cima e escolha "Instalar app" ou "Adicionar ao ecrã principal".');
+    ajuda('Abra este site no seu telemóvel e toque em Instalar.');
+  };
+})();
+</script>
 <main id="raiz"></main>
 
 <div id="ecra"><div class="ebar"><button id="eSair">Sair</button><b id="eNome"></b><span id="eTempo"></span></div><div class="eprog"><i id="eProg"></i></div><div class="earea" id="eArea"></div></div>
@@ -208,6 +247,7 @@ function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
 function baralhar(a){ a = a.slice(); for(var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 function lerN(k){ try{ return Number(localStorage.getItem(k) || 0) || 0; }catch(e){ return 0; } }
 function gravarN(k, v){ try{ localStorage.setItem(k, String(v)); }catch(e){} }
+window.medirEvento = function(ev){ medir(ev); };
 function medir(ev){ try{ var b = JSON.stringify({ p_sid: localStorage.getItem('pc_sid') || 'rec' + Date.now(), p_marca:'curso', p_pagina:'/', p_origem: new URLSearchParams(location.search).get('utm_source') || 'direto', p_campanha:'', p_dispositivo:'', p_sistema:'', p_segundos:0, p_evento: String(ev).replace(/[^a-z_]/g, '').slice(0, 30) });
   fetch(URL_SB + '/rest/v1/rpc/site_ping', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:KEY }, body:b, keepalive:true }).catch(function(){}); }catch(e){} }
 function toast(t){ var d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#14284B;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;font-weight:700'; document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 2200); }

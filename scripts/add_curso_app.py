@@ -47,6 +47,7 @@ REDIRECTS = """
 /bio                     /links.html        200
 /binance                 /links?ir=binance  302
 /bybit                   /links?ir=bybit    302
+/jogar                   /?utm_source=video&utm_campaign=jogos  302
 /api/redes               https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes                    200
 /tiktok*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/tiktok:splat   200
 /google*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/google:splat   200

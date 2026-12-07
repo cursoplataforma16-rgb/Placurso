@@ -8259,6 +8259,65 @@ async function renderVideosCEO(container){
 
 // Desenho do vídeo vertical 720x1280 (aceite por Reels, TikTok e Shorts), 30 imagens por segundo, com voz.
 function vmCarregarImg(url){ return new Promise(res => { if(!url) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = url; }); }
+// Demonstrações animadas dos jogos para os vídeos (o que a pessoa vê quando joga).
+function vmJogo(g, tipo, lt, dur, o){
+  // Zona do desenho: entre o texto grande (em cima) e a legenda falada (em baixo): y de cy-240 a cy+240.
+  const { W, cy, NAVY, TEAL, CREME, rr, ease, logo } = o; const p = Math.min(1, lt / dur);
+  const VERDE = '#2ECC71', VERM = '#E74C3C', AMAR = '#F1C40F', AZUL = '#3498DB';
+  const titulo = (t, cor) => { g.textAlign = 'center'; g.fillStyle = cor || 'rgba(255,255,255,.8)'; g.font = '800 28px system-ui,sans-serif'; g.fillText(t, W / 2, cy - 225); };
+  const falhou = (txt, a, y) => { if(a <= 0) return; const sh = 10 * Math.sin(a * 40) * Math.max(0, 1 - a); g.save(); g.translate(W / 2 + sh, y); g.globalAlpha = Math.min(1, a * 2); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 24; g.fillStyle = VERM; rr(-250, -56, 500, 112, 26); g.fill(); g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '900 56px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(txt, 0, 20); g.restore(); g.globalAlpha = 1; };
+  const dedo = (x, y, a) => { if(a <= 0) return; g.globalAlpha = a; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x, y, 24, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 24 + 28 * (1 - a), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; };
+  if(tipo === 'jogo_memoria'){
+    const seq = [4, 0, 8, 2, 6], toque = [4, 0, 8, 5], tam = 128, gap = 14, x0 = W / 2 - (tam * 3 + gap * 2) / 2, y0 = cy - 195;
+    const fMostra = .42, passoM = fMostra / seq.length, passoT = .09, tErr = fMostra + (toque.length - 1) * passoT;
+    titulo(p < fMostra ? 'MEMORIZE A SEQUÊNCIA · 5 PASSOS' : 'AGORA REPITA', p < fMostra ? AMAR : null);
+    for(let k = 0; k < 9; k++){
+      const x = x0 + (k % 3) * (tam + gap), y = y0 + Math.floor(k / 3) * (tam + gap); let cor = 'rgba(255,255,255,.10)';
+      seq.forEach((q, j) => { if(q === k && p >= j * passoM && p < (j + .8) * passoM) cor = AMAR; });
+      toque.forEach((q, j) => { const ti = fMostra + j * passoT, ult = j === toque.length - 1; if(q === k && p >= ti && (ult || p < ti + passoT * .8)) cor = ult ? VERM : VERDE; });
+      g.fillStyle = cor; rr(x, y, tam, tam, 20); g.fill();
+    }
+    toque.forEach((q, j) => { const ti = fMostra + j * passoT; const a = (p - ti) / passoT; if(a > 0 && a < 1) dedo(x0 + (q % 3) * (tam + gap) + tam / 2, y0 + Math.floor(q / 3) * (tam + gap) + tam / 2, 1 - a * .6); });
+    falhou('ERROU NO 4.º!', (p - tErr - .03) / .12, cy);
+  }
+  else if(tipo === 'jogo_cor'){
+    titulo('COR OU PALAVRA · TOQUE NA COR DA TINTA');
+    const rondas = [{ w:'AZUL', c:VERM, certa:'Vermelho', tocou:'Azul' }, { w:'VERDE', c:AMAR, certa:'Amarelo', tocou:'Verde' }];
+    const r = rondas[p < .5 ? 0 : 1], lp = (p % .5) / .5;
+    g.fillStyle = 'rgba(255,255,255,.12)'; rr(90, cy - 195, W - 180, 12, 6); g.fill(); g.fillStyle = TEAL; rr(90, cy - 195, (W - 180) * (1 - p * .4), 12, 6); g.fill();
+    g.textAlign = 'center'; g.fillStyle = r.c; g.font = '900 140px system-ui,sans-serif'; g.fillText(r.w, W / 2, cy - 40);
+    const ops = [['Vermelho', VERM], ['Azul', AZUL], ['Verde', VERDE], ['Amarelo', AMAR]];
+    ops.forEach(([n], k) => { const x = W / 2 - 290 + (k % 2) * 300, y = cy + 20 + Math.floor(k / 2) * 104; const tocou = n === r.tocou && lp > .45, certa = n === r.certa && lp > .6;
+      g.fillStyle = tocou ? VERM : certa ? VERDE : 'rgba(255,255,255,.12)'; rr(x, y, 280, 90, 18); g.fill(); g.fillStyle = '#fff'; g.font = '800 36px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(n, x + 140, y + 58);
+      if(n === r.tocou){ const a = (lp - .3) / .15; if(a > 0 && a < 1.6) dedo(x + 140, y + 46, Math.max(0, 1 - Math.max(0, a - 1))); } });
+    falhou('ERA ' + r.certa.toUpperCase() + '!', (lp - .62) / .25, cy - 80);
+  }
+  else if(tipo === 'jogo_relogio'){
+    titulo('DESAFIO DO RELÓGIO · PARE NOS 10,00 s');
+    const fim = .78, seg = Math.min(10.37, (p / fim) * 10.37), parado = p >= fim, esconde = seg >= 3 && !parado;
+    g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(W / 2, cy + 10, 180, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = TEAL; g.lineWidth = 14; g.beginPath(); g.arc(W / 2, cy + 10, 180, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, seg / 10)); g.stroke();
+    g.textAlign = 'center'; g.fillStyle = CREME; g.font = '900 108px system-ui,sans-serif'; g.fillText(esconde ? '?,??' : seg.toFixed(2).replace('.', ','), W / 2, cy + 45);
+    if(esconde){ g.fillStyle = AMAR; g.font = '700 28px system-ui,sans-serif'; g.fillText('Os números somem aos 3 s', W / 2, cy + 95); }
+    if(parado) falhou('PASSOU 0,37 s!', (p - fim) / .12, cy + 150);
+  }
+  else if(tipo === 'jogo_niveis'){
+    titulo('5 NÍVEIS · PRÉMIO NO NÍVEL 5');
+    const nv = [['1', 'Começa grátis'], ['2', '+2 tentativas'], ['3', 'Mais difícil'], ['4', '+3 tentativas'], ['5', 'Livro ou ferramenta grátis']];
+    nv.forEach(([n, t2], k) => { const a = ease((p * 1.4 - k * .18) / .2); if(a <= 0) return; g.globalAlpha = a; const y = cy + 185 - k * 88, x = 90 + (1 - a) * 40;
+      g.fillStyle = k === 4 ? AMAR : 'rgba(255,255,255,.12)'; rr(x, y - 38, W - 180, 76, 18); g.fill();
+      g.fillStyle = k === 4 ? NAVY : TEAL; g.font = '900 40px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(n, x + 26, y + 14);
+      g.fillStyle = k === 4 ? NAVY : '#fff'; g.font = '800 30px system-ui,sans-serif'; g.fillText(t2, x + 84, y + 11); g.globalAlpha = 1; });
+  }
+  else if(tipo === 'instalar'){
+    titulo('INSTALE A APP GRÁTIS');
+    g.strokeStyle = CREME; g.lineWidth = 8; rr(W / 2 - 140, cy - 190, 280, 420, 40); g.stroke();
+    const a = ease(p / .4), s2 = .6 + .4 * a; g.save(); g.translate(W / 2, cy - 50); g.scale(s2, s2); if(logo) g.drawImage(logo, -70, -70, 140, 140); else { g.fillStyle = TEAL; rr(-70, -70, 140, 140, 30); g.fill(); } g.restore();
+    g.textAlign = 'center'; g.fillStyle = CREME; g.font = '800 28px system-ui,sans-serif'; g.fillText('Plataforma Curso', W / 2, cy + 60);
+    const pz = 1 + .05 * Math.sin(lt * 6); g.save(); g.translate(W / 2, cy + 145); g.scale(pz, pz); g.fillStyle = TEAL; rr(-110, -38, 220, 76, 38); g.fill(); g.fillStyle = '#fff'; g.font = '900 32px system-ui,sans-serif'; g.fillText('Instalar', 0, 11); g.restore();
+    dedo(W / 2 + 40, cy + 165, p > .55 ? Math.max(0, 1 - (p - .55) * 3) : 0);
+  }
+}
 async function vmGravar(r, progresso){
   const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
   const cenas = r.cenas || [];
@@ -8267,7 +8326,7 @@ async function vmGravar(r, progresso){
   const total = durs.reduce((a, b) => a + b, 0);
   const img = await vmCarregarImg(r.produto && (r.produto.imagem_social || r.produto.imagem_url));
   const logo = await vmCarregarImg('/curso-icon-192.png');
-  const LINK = { site:'placurso.netlify.app/links', loja:'placurso.netlify.app/cursos', produto:'placurso.netlify.app/cursos', binance:'placurso.netlify.app/binance', bybit:'placurso.netlify.app/bybit' }[r.objetivo] || 'placurso.netlify.app/links';
+  const LINK = { site:'placurso.netlify.app/links', loja:'placurso.netlify.app/cursos', produto:'placurso.netlify.app/cursos', binance:'placurso.netlify.app/binance', bybit:'placurso.netlify.app/bybit', jogos:'placurso.netlify.app/jogar' }[r.objetivo] || 'placurso.netlify.app/links';
   // Áudio
   const ac = new (window.AudioContext || window.webkitAudioContext)(); const dest = ac.createMediaStreamDestination(); let fonte = null;
   if(r.audio_url){ try{ const buf = await ac.decodeAudioData(await (await fetch(r.audio_url)).arrayBuffer()); fonte = ac.createBufferSource(); fonte.buffer = buf; fonte.connect(dest); }catch(_e){ fonte = null; } }
@@ -8309,9 +8368,12 @@ async function vmGravar(r, progresso){
       g.fillStyle = NAVY; g.textAlign = 'center'; g.font = '700 32px system-ui,sans-serif'; g.fillText('Abra no navegador:', W / 2, cy - 90);
       const [dom, cam] = LINK.split('/'); g.font = '900 46px system-ui,sans-serif'; g.fillText(dom, W / 2, cy - 20); g.fillStyle = TEAL; g.font = '900 78px system-ui,sans-serif'; g.fillText('/' + cam, W / 2, cy + 72);
       g.fillStyle = NAVY; g.font = '600 28px system-ui,sans-serif'; g.fillText('ou toque no link da bio', W / 2, cy + 130); g.globalAlpha = 1;
+      // convite para instalar a app (grátis), bem visível por baixo do cartão
+      const ai = ease((lt - .6) / .4); if(ai > 0){ g.globalAlpha = ai; const pz = 1 + .04 * Math.sin(t * 5); g.save(); g.translate(W / 2, cy + 250); g.scale(pz, pz); g.fillStyle = TEAL; rr(-250, -46, 500, 92, 46); g.fill(); g.fillStyle = '#FFFFFF'; g.font = '900 36px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('INSTALE A APP GRÁTIS', 0, 13); g.restore(); g.globalAlpha = 1; }
       // seta que pulsa para cima (link da bio / legenda)
       const pul = 10 * Math.sin(t * 6); g.fillStyle = TEAL; g.beginPath(); g.moveTo(W / 2, cy - 230 + pul); g.lineTo(W / 2 - 34, cy - 190 + pul); g.lineTo(W / 2 + 34, cy - 190 + pul); g.fill();
     }
+    else if(/^jogo_|^instalar$/.test(c.visual || '')) vmJogo(g, c.visual, lt, durs[i], { W, cy, NAVY, TEAL, CREME, rr, ease, logo });
     else { // pessoa: silhueta simples e calma
       g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(W / 2, cy - 90 + Math.sin(t * 2) * 6, 110, 0, Math.PI * 2); g.fill(); rr(W / 2 - 170, cy + 40, 340, 260, 120); g.fill();
     }

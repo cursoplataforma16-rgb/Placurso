@@ -64,7 +64,7 @@ REGRAS DE ESCRITA:
 - Cena 6 = CHAMADA PARA A AÇÃO: uma só ação, dita de forma clara, com o endereço curto que te dou (dito como "placurso ponto netlify ponto app barra ...").
 - "ecra" = texto grande no ecrã, até 6 palavras, que se percebe sem som (não repete a fala palavra a palavra).
 - "destaque" = 1 palavra da fala que deve aparecer a cor.
-- "visual" = um de: "pessoa" (situação do dia a dia), "capa" (mostrar o produto), "telemovel" (passos num telemóvel), "lista" (2 a 3 itens curtos em "itens"), "numero" (um número verdadeiro e simples em "itens"[0]), "link" (só na cena 6).
+- "visual" = um de: "pessoa" (situação do dia a dia), "capa" (mostrar o produto), "telemovel" (passos num telemóvel), "lista" (2 a 3 itens curtos em "itens"), "numero" (um número verdadeiro e simples em "itens"[0]), "jogo_memoria" (demonstração do jogo de memória em que o jogador erra no 4.º passo), "jogo_cor" (demonstração do Cor ou palavra em que o jogador toca na palavra em vez da cor e erra), "jogo_relogio" (demonstração do Desafio do relógio em que o jogador passa 0,37 s), "jogo_niveis" (os 5 níveis e o prémio), "instalar" (instalar a app grátis no telemóvel), "link" (só na cena 6).
 - Ritmo: nada de apresentação, logótipo ou "olá" no início; a primeira palavra já é o gancho. Sem pausas mortas.
 - Ciclo: a última frase deve ligar-se à primeira (quem vê até ao fim quer rever), sem deixar de dizer o link.
 - "titulo_yt": título para o YouTube Shorts, até 55 caracteres, começa pela palavra que as pessoas procuram (ex.: "Concentração:", "Binance:", "Entrevista de emprego:"), promete um benefício concreto ou abre uma curiosidade; nunca o nome do produto sozinho; sem emojis.
@@ -78,10 +78,11 @@ const ALVOS: Record<string, { link: string; dito: string; tema: string }> = {
   loja: { link: SITE + '/cursos', dito: 'placurso ponto netlify ponto app barra cursos', tema: 'mostrar que a loja tem guias práticos e ferramentas prontas a usar hoje, com preço acessível' },
   produto: { link: SITE + '/cursos', dito: 'placurso ponto netlify ponto app barra cursos', tema: 'vender UM produto concreto pela dor que resolve' },
   binance: { link: SITE + '/binance', dito: 'placurso ponto netlify ponto app barra binance', tema: 'educar: o que é a Binance, para que serve uma conta (guardar e enviar dólares digitais, pagar e receber de outros países), como abrir conta grátis em poucos minutos e proteger com verificação em dois passos. Diz que tem risco e que não é promessa de ganhos' },
+  jogos: { link: SITE + '/jogar', dito: 'placurso ponto netlify ponto app barra jogar', tema: 'fazer a pessoa QUERER JOGAR os jogos grátis da Plataforma Curso. Factos verdadeiros: 5 jogos curtos (Memória em sequência: repetir a sequência que acende, cada ronda tem mais um passo; Cor ou palavra: responder à cor da tinta e não à palavra, 30 segundos; Desafio do relógio: parar o tempo nos 10,00 s e os números somem aos 3 s; Atenção ao detalhe: encontrar o símbolo diferente em 40 s; Teste psicotécnico: 10 perguntas de séries, lógica e cálculo). 5 níveis: nível 2 dá +2 tentativas, nível 4 dá +3 tentativas, nível 5 dá um livro ou ferramenta grátis. Jogar é grátis e há tentativas por dia; a app instala-se grátis. Utilidade e vantagens: treinar memória, atenção, rapidez e raciocínio, preparar testes psicotécnicos de concursos e entrevistas de emprego, 1 minuto por dia. Mostra a pessoa a ERRAR com facilidade (parece fácil e não é) para criar o desafio "aposto que você consegue melhor". Usa nas cenas 2 a 5 os visuais jogo_memoria, jogo_cor, jogo_relogio e jogo_niveis ou instalar, e diz na fala o que o jogo treina' },
   bybit: { link: SITE + '/bybit', dito: 'placurso ponto netlify ponto app barra bybit', tema: 'educar: o que é a Bybit e o cartão Bybit (pagar compras online e assinaturas internacionais), como abrir conta grátis e proteger a conta. Diz que tem risco e que não é promessa de ganhos' },
 };
 const linkProduto = (id: string) => SITE + '/cursos?produto=' + id;
-const ROTACAO = ['site', 'produto', 'binance', 'loja', 'bybit', 'produto'];
+const ROTACAO = ['jogos', 'produto', 'binance', 'jogos', 'loja', 'bybit', 'produto', 'site'];
 const PROIBIDO = /dionuel|alfaiat|luanda|angol/i;
 const SENSIVEL = /vagin|p[eé]nis|sex|[ií]ntim|orgasm|ejacul|er[eé]ç|prazer|camisinha|preservativ|menstrua/i;
 const limpa = (v: unknown) => String(v || '').replace(/\b(dionuel\w*|angol\w*|luand\w*)\b/gi, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s{2,}/g, ' ').trim();
@@ -117,7 +118,7 @@ NÃO REPITAS estes ganchos nem esta estrutura seguida: ${(rec || []).map((r: A) 
   const t = await ia(SIS, pedido);
   const i = t.indexOf('{'), f = t.lastIndexOf('}');
   const r = JSON.parse(t.slice(i, f + 1));
-  const VIS = ['pessoa', 'capa', 'telemovel', 'lista', 'numero', 'link'];
+  const VIS = ['pessoa', 'capa', 'telemovel', 'lista', 'numero', 'link', 'jogo_memoria', 'jogo_cor', 'jogo_relogio', 'jogo_niveis', 'instalar'];
   const cenas = (Array.isArray(r.cenas) ? r.cenas : []).slice(0, 7).map((c: A, k: number, arr: A[]) => ({
     fala: pt(limpa(c.fala)).slice(0, 160),
     ecra: pt(limpa(c.ecra)).slice(0, 60),
@@ -126,6 +127,12 @@ NÃO REPITAS estes ganchos nem esta estrutura seguida: ${(rec || []).map((r: A) 
     itens: (Array.isArray(c.itens) ? c.itens : []).slice(0, 3).map((x: A) => pt(limpa(x)).slice(0, 40)),
   })).filter((c: A) => c.fala);
   if (cenas.length < 4) throw new Error('roteiro_curto');
+  // Vídeo dos jogos: as cenas do meio mostram sempre o jogo a acontecer (a memória com o erro fácil é obrigatória).
+  if (objetivo === 'jogos') {
+    if (!cenas.some((c: A) => c.visual === 'jogo_memoria')) cenas[1].visual = 'jogo_memoria';
+    const usar = ['jogo_cor', 'jogo_relogio', 'jogo_niveis'].filter(v => !cenas.some((c: A) => c.visual === v));
+    for (let k = 2; k < cenas.length - 1 && usar.length; k++) if (!/^jogo_|^instalar$/.test(cenas[k].visual)) cenas[k].visual = usar.shift() as string;
+  }
   const todo = cenas.map((c: A) => c.fala + ' ' + c.ecra).join(' ');
   if (todo.length > 120 && !/[áàâãéêíóôõúç]/i.test(todo)) throw new Error('roteiro_sem_acentos');
   let legenda = pt(limpa(r.legenda)); if (!legenda.includes(alvo.link)) legenda += '\n' + alvo.link;
