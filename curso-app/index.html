@@ -8264,7 +8264,9 @@ function vmJogo(g, tipo, lt, dur, o){
   // Zona do desenho: entre o texto grande (em cima) e a legenda falada (em baixo): y de cy-240 a cy+240.
   const { W, cy, NAVY, TEAL, CREME, rr, ease, logo } = o; const p = Math.min(1, lt / dur);
   const VERDE = '#2ECC71', VERM = '#E74C3C', AMAR = '#F1C40F', AZUL = '#3498DB';
-  const titulo = (t, cor) => { g.textAlign = 'center'; g.fillStyle = cor || 'rgba(255,255,255,.8)'; g.font = '800 28px system-ui,sans-serif'; g.fillText(t, W / 2, cy - 225); };
+  // Para que serve cada jogo (aparece sempre por baixo do nome, para quem vê sem som).
+  const SERVE = { jogo_memoria:'Treina a memória: decorar matéria e números', jogo_cor:'Treina a concentração e o autocontrolo', jogo_relogio:'Treina a noção do tempo e a calma', jogo_niveis:'Grátis · 1 minuto por dia · prémios reais', instalar:'Abre com um toque, sem procurar o site' };
+  const titulo = (t, cor) => { g.textAlign = 'center'; g.fillStyle = cor || 'rgba(255,255,255,.85)'; g.font = '800 28px system-ui,sans-serif'; g.fillText(t, W / 2, cy - 262); g.fillStyle = TEAL; g.font = '700 26px system-ui,sans-serif'; g.fillText(SERVE[tipo] || '', W / 2, cy - 224); };
   const falhou = (txt, a, y) => { if(a <= 0) return; const sh = 10 * Math.sin(a * 40) * Math.max(0, 1 - a); g.save(); g.translate(W / 2 + sh, y); g.globalAlpha = Math.min(1, a * 2); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 24; g.fillStyle = VERM; rr(-250, -56, 500, 112, 26); g.fill(); g.shadowBlur = 0; g.fillStyle = '#fff'; g.font = '900 56px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(txt, 0, 20); g.restore(); g.globalAlpha = 1; };
   const dedo = (x, y, a) => { if(a <= 0) return; g.globalAlpha = a; g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x, y, 24, 0, Math.PI * 2); g.fill(); g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 24 + 28 * (1 - a), 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1; };
   if(tipo === 'jogo_memoria'){
