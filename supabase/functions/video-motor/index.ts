@@ -79,6 +79,7 @@ const ALVOS: Record<string, { link: string; dito: string; tema: string }> = {
 };
 const ROTACAO = ['site', 'produto', 'binance', 'loja', 'bybit', 'produto'];
 const PROIBIDO = /dionuel|alfaiat|luanda|angol/i;
+const SENSIVEL = /vagin|p[eé]nis|sex|[ií]ntim|orgasm|ejacul|er[eé]ç|prazer|camisinha|preservativ|menstrua/i;
 const limpa = (v: unknown) => String(v || '').replace(/\b(dionuel\w*|angol\w*|luand\w*)\b/gi, '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s{2,}/g, ' ').trim();
 const BR: [RegExp, string][] = [[/\btela\b/gi, 'ecrã'], [/\bcelular\b/gi, 'telemóvel'], [/\ba gente\b/gi, 'nós'], [/\barquivo\b/gi, 'ficheiro'], [/\bacesse\b/gi, 'aceda'], [/\bAcesse\b/g, 'Aceda'], [/\bacessar\b/gi, 'aceder'], [/\bbaixe\b/gi, 'descarregue'], [/\bbaixar\b/gi, 'descarregar'], [/\bvocê está (\w+)ndo\b/gi, 'você está a $1r']];
 const pt = (s: string) => BR.reduce((t, [a, b]) => t.replace(a, b), s);
@@ -119,7 +120,7 @@ NÃO REPITAS estes ganchos nem esta estrutura seguida: ${(rec || []).map((r: A) 
     itens: (Array.isArray(c.itens) ? c.itens : []).slice(0, 3).map((x: A) => pt(limpa(x)).slice(0, 40)),
   })).filter((c: A) => c.fala);
   if (cenas.length < 4) throw new Error('roteiro_curto');
-  const todo = cenas.map((c: A) => c.fala).join(' ');
+  const todo = cenas.map((c: A) => c.fala + ' ' + c.ecra).join(' ');
   if (todo.length > 120 && !/[áàâãéêíóôõúç]/i.test(todo)) throw new Error('roteiro_sem_acentos');
   let legenda = pt(limpa(r.legenda)); if (!legenda.includes(alvo.link)) legenda += '\n' + alvo.link;
   let comentario = pt(limpa(r.comentario)); if (!comentario.includes(alvo.link)) comentario = (comentario + ' ' + alvo.link).trim();
@@ -131,7 +132,8 @@ NÃO REPITAS estes ganchos nem esta estrutura seguida: ${(rec || []).map((r: A) 
     cenas, legenda: legenda.slice(0, 2000), comentario: comentario.slice(0, 600),
     hashtags: limpa(r.hashtags).split(/[\s,]+/).filter(Boolean).map(h => '#' + h.replace(/^#+/, '')).slice(0, 5).join(' '),
     // TikTok proíbe conteúdo de marca de cripto: estes vídeos ficam para Facebook, Instagram e YouTube.
-    redes: cripto ? ['facebook', 'instagram', 'youtube'] : ['facebook', 'instagram', 'youtube', 'tiktok'],
+    // Temas íntimos ou sexuais também ficam fora do TikTok (regras de conteúdo sexual e de menores).
+    redes: (cripto || SENSIVEL.test(`${p?.nome || ''} ${p?.descricao || ''}`)) ? ['facebook', 'instagram', 'youtube'] : ['facebook', 'instagram', 'youtube', 'tiktok'],
   };
   const { data, error } = await db.from('video_roteiros').insert(row).select('id').single();
   if (error) throw new Error(error.message);
