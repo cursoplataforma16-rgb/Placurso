@@ -4675,12 +4675,14 @@ async function ensChamarLoja(corpo){
 }
 let pcAnuncioN = 0;
 function pcAnuncioHTML(lugar){
-  const c = (pcAnunciosCfg && pcAnunciosCfg.anuncios) || {}; if(c.ativo === false) return '';
+  const c = (pcAnunciosCfg && (pcAnunciosCfg.anuncios || pcAnunciosCfg)) || {}; if(c.ativo === false) return '';
   const pp = pcPerfilPub(); if(pp.plano_ativo) return ''; // quem paga não vê anúncios
   const adulto = pp.faixa === 'adulto';
   const aadsUnit = String(c.aads_unit || '2462903');
-  if((c.rede || 'aads') === 'aads' && /^\d{5,10}$/.test(aadsUnit) && pp.faixa !== 'menor')
-    return `<div class="pc-anuncio pc-anuncio-rede" data-anuncio="${escAttr(lugar)}"><span class="pc-anuncio-etq">Publicidade</span><iframe data-aa="${escAttr(aadsUnit)}" src="https://acceptable.a-ads.com/${escAttr(aadsUnit)}/?size=Adaptive" loading="lazy" title="Publicidade" style="width:320px;max-width:100%;height:50px;border:0;overflow:hidden;background:transparent;"></iframe></div>`;
+  // A-ADS só num lugar e em 300x250 (o formato com mais anunciantes); os outros lugares mostram parceiros e destaques da casa.
+  const lugaresRede = Array.isArray(c.aads_lugares) ? c.aads_lugares : ['loja'];
+  if((c.rede || 'aads') === 'aads' && /^\d{5,10}$/.test(aadsUnit) && pp.faixa !== 'menor' && lugaresRede.includes(lugar))
+    return `<div class="pc-anuncio pc-anuncio-rede" data-anuncio="${escAttr(lugar)}"><span class="pc-anuncio-etq">Publicidade</span><iframe data-aa="${escAttr(aadsUnit)}" src="https://acceptable.a-ads.com/${escAttr(aadsUnit)}/?size=300x250" loading="lazy" title="Publicidade" style="width:300px;max-width:100%;height:250px;border:0;overflow:hidden;background:transparent;"></iframe></div>`;
   if(c.casa === false) return '';
   const casa = [
     { t: 'Passe de 7 dias por 500 Kz', d: 'Todas as aulas do nível intermédio e avançado, com o professor ANNAN.', b: 'Ver as aulas', a: 'aprender' },

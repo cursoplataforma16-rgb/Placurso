@@ -80,6 +80,7 @@ const ALVOS: Record<string, { link: string; dito: string; tema: string }> = {
   binance: { link: SITE + '/binance', dito: 'placurso ponto netlify ponto app barra binance', tema: 'educar: o que é a Binance, para que serve uma conta (guardar e enviar dólares digitais, pagar e receber de outros países), como abrir conta grátis em poucos minutos e proteger com verificação em dois passos. Diz que tem risco e que não é promessa de ganhos' },
   bybit: { link: SITE + '/bybit', dito: 'placurso ponto netlify ponto app barra bybit', tema: 'educar: o que é a Bybit e o cartão Bybit (pagar compras online e assinaturas internacionais), como abrir conta grátis e proteger a conta. Diz que tem risco e que não é promessa de ganhos' },
 };
+const linkProduto = (id: string) => SITE + '/cursos?produto=' + id;
 const ROTACAO = ['site', 'produto', 'binance', 'loja', 'bybit', 'produto'];
 const PROIBIDO = /dionuel|alfaiat|luanda|angol/i;
 const SENSIVEL = /vagin|p[eé]nis|sex|[ií]ntim|orgasm|ejacul|er[eé]ç|prazer|camisinha|preservativ|menstrua/i;
@@ -102,9 +103,11 @@ async function criarUm(objetivo?: string) {
     const { count } = await db.from('video_roteiros').select('id', { count: 'exact', head: true });
     objetivo = ROTACAO[(count || 0) % ROTACAO.length];
   }
-  const alvo = ALVOS[objetivo];
+  let alvo = ALVOS[objetivo];
   const p = objetivo === 'produto' ? await produtoDaVez() : null;
-  if (objetivo === 'produto' && !p) objetivo = 'loja';
+  if (objetivo === 'produto' && !p) { objetivo = 'loja'; alvo = ALVOS.loja; }
+  // Vídeo de um produto leva direto à página desse produto (antes ia para a loja inteira e quem vinha das redes saía logo).
+  if (p) alvo = { ...alvo, link: linkProduto(p.id) };
   const { data: rec } = await db.from('video_roteiros').select('gancho,estrutura').order('criado_em', { ascending: false }).limit(8);
   const pedido = `TEMA: ${alvo.tema}.
 ${p ? `PRODUTO: ${p.nome} (${p.tipo}). ${String(p.descricao || '').replace(/\s+/g, ' ').slice(0, 400)} Para que serve: ${String(p.utilidade || '').slice(0, 200)}. Usa "capa" em 1 ou 2 cenas. Não digas o preço.` : ''}
@@ -302,12 +305,12 @@ async function publicarDevidos() {
 const SIS_RESP = `És o ANNAN, da Plataforma Curso. Responde a um comentário numa publicação. Português europeu, trata por "você", 1 a 2 frases, simpático e útil, sem emojis. Se a pessoa pergunta como, onde ou quanto, ou mostra interesse, termina com o link que te dou. Se é elogio, agradece e faz uma pergunta curta. Se é ofensa ou spam, responde só: IGNORAR. Nunca prometas ganhos. Responde só com o texto.`;
 async function responderComentarios() {
   const tk = await get('META_PAGE_TOKEN'); if (!tk) return { nada: 'meta' };
-  const { data: rs } = await db.from('video_roteiros').select('id,objetivo,externo,titulo').in('estado', ['gravado', 'publicado']).gte('criado_em', new Date(Date.now() - 7 * 864e5).toISOString()).limit(20);
+  const { data: rs } = await db.from('video_roteiros').select('id,objetivo,produto_id,externo,titulo').in('estado', ['gravado', 'publicado']).gte('criado_em', new Date(Date.now() - 7 * 864e5).toISOString()).limit(20);
   const pid = await get('META_PAGE_ID'), ig = await get('META_IG_ID');
   let n = 0;
   for (const r of rs || []) {
     const feito = r.externo?.feito || {}; const resp: string[] = r.externo?.respondidos || [];
-    const link = (ALVOS[r.objetivo] || ALVOS.site).link;
+    const link = r.produto_id ? linkProduto(r.produto_id) : (ALVOS[r.objetivo] || ALVOS.site).link;
     const alvos: [string, string][] = [];
     if (feito.facebook?.id) alvos.push(['facebook', feito.facebook.id]);
     if (feito.instagram?.id) alvos.push(['instagram', feito.instagram.id]);
