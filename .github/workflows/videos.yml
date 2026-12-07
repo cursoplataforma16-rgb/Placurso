@@ -4,6 +4,9 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/videos.yml', 'scripts/render_videos.py']
 
 permissions:
   contents: read
