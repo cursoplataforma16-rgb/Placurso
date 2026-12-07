@@ -192,8 +192,8 @@ const PICOS: Record<string, number[]> = { facebook: [9, 13, 19], instagram: [12,
 const MAX_DIA: Record<string, number> = { facebook: 2, instagram: 2, tiktok: 1, youtube: 1 };
 const FUSO = 1; // Luanda
 const ESPACO_MS = 4 * 3600e3;
-async function agendar(redes: string[]) {
-  const { data: ocup } = await db.from('video_roteiros').select('externo').in('estado', ['gravado', 'publicado']).gte('criado_em', new Date(Date.now() - 10 * 864e5).toISOString());
+async function agendar(redes: string[], proprio = 0) {
+  const { data: ocup } = await db.from('video_roteiros').select('externo').neq('id', proprio).in('estado', ['gravado', 'publicado']).gte('criado_em', new Date(Date.now() - 10 * 864e5).toISOString());
   const usados: Record<string, number[]> = {};
   for (const r of ocup || []) for (const [rede, iso] of Object.entries((r.externo?.agenda || {}) as Record<string, string>)) (usados[rede] ||= []).push(new Date(iso).getTime());
   const agenda: Record<string, string> = {};
@@ -361,7 +361,7 @@ Deno.serve(async (req: Request) => {
         const caminho = String(b.caminho || ''); if (!/^videos\/[\w.-]+$/.test(caminho)) return J({ erro: 'caminho' }, 400);
         const url = `${URL_}/storage/v1/object/public/curso-vitrine/${caminho}`;
         const { data: r0 } = await db.from('video_roteiros').select('redes,externo').eq('id', Number(b.id)).single();
-        const agenda = await agendar((r0?.redes || []) as string[]);
+        const agenda = await agendar((r0?.redes || []) as string[], Number(b.id));
         await db.from('video_roteiros').update({ video_url: url, estado: 'gravado', externo: { ...(r0?.externo || {}), agenda } }).eq('id', Number(b.id));
         return J({ ok: true, video_url: url, agenda });
       }
