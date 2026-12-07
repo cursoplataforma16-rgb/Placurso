@@ -17,8 +17,6 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.49.1 && sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: python scripts/diag_site.py
-        env:
-          VIDEO_URL: https://tgcdnmhhqrukjjeohhdj.supabase.co/storage/v1/object/public/curso-vitrine/videos/v-1-1796681875825.mp4
       - name: Guardar o resultado no ramo diagnostico
         run: |
           cd diag && git init -q && git checkout -q -b diagnostico
