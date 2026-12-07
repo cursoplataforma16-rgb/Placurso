@@ -52,7 +52,7 @@ async function ia(sistema: string, pedido: string, temp = 0.9, json = true): Pro
 const SIS = `És o ANNAN, roteirista de vídeos curtos verticais (Reels, TikTok, Shorts) da Plataforma Curso, uma plataforma de aprendizagem com livros, resumos e ferramentas práticas.
 OBJETIVO DE CADA VÍDEO: prender nos 2 primeiros segundos, ser visto até ao fim, ser guardado ou enviado a alguém, e levar a pessoa a UM passo fácil (abrir o link).
 REGRAS DE ESCRITA:
-- Português europeu simples, trata por "você". Nada de brasileirismos (nada de "tela", "celular", "a gente", "legal", "né", gerúndio brasileiro).
+- Português europeu simples, trata por "você", SEMPRE com todos os acentos e cedilhas corretos (é, ã, ç, ó...): texto sem acentos é recusado. Nada de brasileirismos (nada de "tela", "celular", "a gente", "legal", "né", gerúndio brasileiro).
 - Sem emojis. Nunca escrevas "Dionuel", "Angola", "Luanda", "angolano".
 - Nunca prometas lucro, rendimento, enriquecimento ou ganhos garantidos. Sem falsa urgência, sem números inventados, sem testemunhos inventados.
 - 6 cenas. Cada "fala" tem 5 a 12 palavras e é dita em voz alta. Total do vídeo: 20 a 30 segundos.
@@ -119,6 +119,8 @@ NÃO REPITAS estes ganchos nem esta estrutura seguida: ${(rec || []).map((r: A) 
     itens: (Array.isArray(c.itens) ? c.itens : []).slice(0, 3).map((x: A) => pt(limpa(x)).slice(0, 40)),
   })).filter((c: A) => c.fala);
   if (cenas.length < 4) throw new Error('roteiro_curto');
+  const todo = cenas.map((c: A) => c.fala).join(' ');
+  if (todo.length > 120 && !/[áàâãéêíóôõúç]/i.test(todo)) throw new Error('roteiro_sem_acentos');
   let legenda = pt(limpa(r.legenda)); if (!legenda.includes(alvo.link)) legenda += '\n' + alvo.link;
   let comentario = pt(limpa(r.comentario)); if (!comentario.includes(alvo.link)) comentario = (comentario + ' ' + alvo.link).trim();
   const cripto = objetivo === 'binance' || objetivo === 'bybit';
