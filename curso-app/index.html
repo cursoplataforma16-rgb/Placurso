@@ -2316,11 +2316,11 @@ const CEO_SECOES = [
   { id:'inicio', ic:'🏠', nome:'Início', itens:[['home','Visitantes'], ['como_cliente','Ver como cliente']] },
   { id:'annan', ic:'🧠', nome:'ANNAN', itens:[['annan','ANNAN'], ['fases_annan','Fases do ANNAN'], ['pedidos_annan','Pedidos do ANNAN'], ['tarefas_annan','Tarefas do ANNAN'], ['bancada_annan','Bancada do ANNAN'], ['casa_annan','Casa do ANNAN'], ['apicurso','Cérebro'], ['midias','Biblioteca do atendente'], ['atendente','Atendente'], ['atendimento','Conversas']] },
   { id:'curso', ic:'🛒', nome:'Plataforma Curso', itens:[['produtos_ceo','Produtos e preços'], ['mentoria_ceo','Mentoria'], ['alunos_ceo','Alunos do ANNAN'], ['trabalhos_ceo','Trabalhos pagos'], ['livroscursos','Editar livros e cursos'], ['infoloja','Loja'], ['recebimentos','Recebimentos'], ['biblioteca','Ficheiros'], ['fabrica','Fábrica'], ['oportunidades','Oportunidades'], ['ferramentas','Ferramentas']] },
-  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['posts_auto','Posts automáticos'], ['redes_ceo','Redes sociais'], ['aprovacao_apps','Aprovação das apps'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
+  { id:'marketing', ic:'📣', nome:'Marketing', itens:[['videos_ceo','Fábrica de vídeos'], ['posts_auto','Posts automáticos'], ['redes_ceo','Redes sociais'], ['aprovacao_apps','Aprovação das apps'], ['jogos_ceo','Jogos: pagamentos e prémios']] },
   { id:'sistema', ic:'⚙️', nome:'Sistema', itens:[['chave_ia','Chave da IA'], ['membros','Membros'], ['continuidade','Cópias'], ['integracoes','Integrações'], ['hub','Tudo']] }
 ];
 function ceoGrupos(abasAnnan, escondidas){
-  const fixos = ['home', 'como_cliente', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia', 'aprovacao_apps', 'posts_auto'];
+  const fixos = ['home', 'como_cliente', 'config', 'hub', 'integracoes', 'ligar', 'redes_ceo', 'jogos_ceo', 'chave_ia', 'aprovacao_apps', 'posts_auto', 'videos_ceo'];
   return CEO_SECOES.map(s => ({
     id: s.id, ic: s.ic, titulo: s.nome,
     itens: [...s.itens, ...(s.id === 'annan' ? (abasAnnan || []).map(a => ['aba_' + a.chave, a.titulo]) : [])]
@@ -2808,6 +2808,7 @@ async function renderCeoShell(){
   if(ceoTab === 'trabalhos_ceo') await renderTrabalhosCEO(content);
   if(ceoTab === 'visitantes') await renderVisitantesCEO(content);
   if(ceoTab === 'redes_ceo') await renderRedesCEO(content);
+  if(ceoTab === 'videos_ceo') await renderVideosCEO(content);
   if(ceoTab === 'chave_ia') await renderChaveIA(content);
   if(ceoTab === 'como_cliente') renderComoCliente(content);
   if(ceoTab === 'aprovacao_apps') renderAprovacaoApps(content);
@@ -8176,9 +8177,164 @@ async function renderJogosCEO(container, acao, id){
 }
 
 
+
+// ================= Fábrica de vídeos (motor de vídeos da Plataforma Curso) =================
+// O ANNAN escreve o roteiro e a voz no servidor (função video-motor); o vídeo é desenhado aqui,
+// no telemóvel do CEO, sem custos. Depois é guardado e publicado em cada rede na sua hora de pico.
+async function videoMotor(corpo){
+  const { data: sess } = await sb.auth.getSession(); const tk = sess && sess.session && sess.session.access_token;
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/video-motor`, { method:'POST', headers:{ 'Content-Type':'application/json', apikey:SUPABASE_ANON_KEY, Authorization:'Bearer ' + tk }, body: JSON.stringify(corpo) });
+  return await r.json().catch(() => ({ erro: 'Resposta inválida' }));
+}
+const VM_OBJ = { site:'Aprender grátis (/links)', loja:'Loja', produto:'Produto', binance:'Binance (parceria)', bybit:'Bybit (parceria)' };
+const VM_REDE = { facebook:'Facebook', instagram:'Instagram', youtube:'YouTube', tiktok:'TikTok' };
+const vmHora = iso => { try{ return new Date(iso).toLocaleString('pt-PT', { timeZone:'Africa/Luanda', weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); }catch(_e){ return iso; } };
+async function renderVideosCEO(container){
+  container.innerHTML = '<div class="loading-screen">A carregar os vídeos…</div>';
+  const d = await videoMotor({ acao:'listar' });
+  if(d.erro){ container.innerHTML = `<p class="pcx-muted">${esc(d.erro)}</p>`; return; }
+  const lista = d.lista || [];
+  const cartao = r => {
+    const ag = (r.externo && r.externo.agenda) || {}, feito = (r.externo && r.externo.feito) || {};
+    const redes = (r.redes || []).map(x => {
+      const f = feito[x]; const est = f && f.ok ? 'publicado' : (f && f.erro ? 'falhou: ' + f.erro : (ag[x] ? 'marcado para ' + vmHora(ag[x]) : (x === 'tiktok' ? 'publica com um toque' : '')));
+      return `<div style="font-size:12.5px;margin:2px 0"><b>${VM_REDE[x] || x}</b>: ${esc(est || 'depois de gravar')}</div>`; }).join('');
+    const falas = (r.cenas || []).map((c, i) => `<div style="font-size:13px;margin:3px 0"><b>${i + 1}.</b> ${esc(c.fala)} <span class="pcx-muted">· ecrã: ${esc(c.ecra || '')}</span></div>`).join('');
+    return `<div class="pcx-card" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${esc(r.titulo || r.gancho || 'Vídeo')}</b><div class="pcx-muted" style="font-size:12px">${esc(VM_OBJ[r.objetivo] || r.objetivo)} · ${esc(r.estrutura || '')} · ${esc(r.estado)}${r.audio_url ? ' · com voz' : ''}</div></div></div>
+      <details style="margin:8px 0"><summary style="cursor:pointer">Roteiro e legenda</summary>${falas}<div style="white-space:pre-wrap;font-size:12.5px;margin-top:8px;opacity:.85">${esc(r.legenda || '')}\n${esc(r.hashtags || '')}</div></details>
+      ${r.video_url ? `<video src="${escAttr(r.video_url)}" controls playsinline style="width:100%;max-height:420px;border-radius:10px;background:#000;margin:6px 0"></video>` : ''}
+      ${redes}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+        ${r.video_url ? '' : `<button class="btn-submit" data-vm-gravar="${r.id}">Gravar vídeo</button>`}
+        ${r.video_url && (r.redes || []).includes('tiktok') && !(feito.tiktok && feito.tiktok.ok) ? `<button class="btn-submit" data-vm-tt="${r.id}">Publicar no TikTok</button>` : ''}
+        ${r.video_url ? `<a class="icon-btn" href="${escAttr(r.video_url)}" download>Descarregar</a>` : ''}
+        ${r.video_url ? `<button class="icon-btn" data-vm-regravar="${r.id}">Gravar de novo</button>` : ''}
+        <button class="icon-btn" data-vm-ign="${r.id}">Não usar</button>
+      </div>
+      <div data-vm-box="${r.id}"></div></div>`;
+  };
+  container.innerHTML = `<div class="page-head"><h2>Fábrica de vídeos</h2><p>O ANNAN escreve 3 roteiros por dia (gancho, história, texto que vende e um só passo). Toque em <b>Gravar vídeo</b>: o vídeo é feito neste telemóvel em cerca de 30 segundos. Depois sai sozinho no Facebook, Instagram e YouTube, cada um na sua hora de pico. No TikTok basta um toque.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><select id="vmObj" class="pcx-input" style="max-width:220px"><option value="">Tema automático</option>${Object.entries(VM_OBJ).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select><button class="btn-submit" id="vmNovo">Escrever roteiro novo</button></div>
+    <div id="vmMsg" class="pcx-muted" style="margin-bottom:10px"></div>
+    ${lista.length ? lista.map(cartao).join('') : '<p class="pcx-muted">Ainda não há roteiros. Toque em "Escrever roteiro novo".</p>'}
+    <div class="pcx-card" style="margin-top:14px;font-size:13px"><b>Horas de pico (hora de Luanda)</b><br>Facebook 9 h, 13 h e 19 h · Instagram 12 h, 18 h e 20 h · TikTok 19 h e 21 h · YouTube 17 h. Mínimo 4 horas entre vídeos na mesma rede. O ANNAN responde aos comentários do Facebook e do Instagram de 20 em 20 minutos.</div>`;
+  const msg = t => { const m = container.querySelector('#vmMsg'); if(m) m.textContent = t; };
+  container.querySelector('#vmNovo').addEventListener('click', async ev => {
+    ev.target.disabled = true; msg('O ANNAN está a escrever o roteiro… (até 1 minuto)');
+    const r = await videoMotor({ acao:'criar', objetivo: container.querySelector('#vmObj').value || undefined });
+    if(!r.ok){ ev.target.disabled = false; return msg('Não foi possível agora: ' + ((r.erros || [])[0] || r.erro || 'tente de novo') + '. O ANNAN tenta sozinho de 20 em 20 minutos.'); }
+    msg('Roteiro pronto. A preparar a voz… (até 1 minuto)');
+    await videoMotor({ acao:'voz', id: r.ids[0] });
+    renderVideosCEO(container);
+  });
+  const porId = id => lista.find(x => String(x.id) === String(id));
+  container.querySelectorAll('[data-vm-ign]').forEach(b => b.addEventListener('click', async () => { await videoMotor({ acao:'estado', id:b.dataset.vmIgn, estado:'ignorado' }); renderVideosCEO(container); }));
+  const gravar = async (b, id) => {
+    const r = porId(id), box = container.querySelector(`[data-vm-box="${id}"]`);
+    b.disabled = true; box.innerHTML = '<p class="pcx-muted" style="margin-top:8px">A gravar o vídeo… não feche esta página.</p>';
+    try{
+      if(!r.audio_url){ box.innerHTML += '<p class="pcx-muted">A preparar a voz…</p>'; const v = await videoMotor({ acao:'voz', id }); if(v.audio_url){ r.audio_url = v.audio_url; r.audio_durs = v.durs; } }
+      const out = await vmGravar(r, (t) => { const p = box.querySelector('.vm-prog'); if(p) p.textContent = t; else box.insertAdjacentHTML('beforeend', `<p class="vm-prog pcx-muted">${esc(t)}</p>`); });
+      if(!out.mp4) box.insertAdjacentHTML('beforeend', '<p style="color:#C0392B">Este telemóvel não grava MP4. O vídeo ficou em WebM: o Instagram e o TikTok podem recusar. Use o Chrome atualizado.</p>');
+      const caminho = `videos/v-${id}-${Date.now()}.${out.mp4 ? 'mp4' : 'webm'}`;
+      const up = await sb.storage.from('curso-vitrine').upload(caminho, out.blob, { contentType: out.blob.type || 'video/mp4' });
+      if(up.error) throw new Error('envio: ' + up.error.message);
+      const g = await videoMotor({ acao:'guardar_video', id, caminho });
+      if(g.erro) throw new Error(g.erro);
+      showToast('Vídeo gravado ✓'); renderVideosCEO(container);
+    }catch(e){ b.disabled = false; box.insertAdjacentHTML('beforeend', `<p style="color:#C0392B">Falhou: ${esc(e.message || e)}</p>`); }
+  };
+  container.querySelectorAll('[data-vm-gravar]').forEach(b => b.addEventListener('click', () => gravar(b, b.dataset.vmGravar)));
+  container.querySelectorAll('[data-vm-regravar]').forEach(b => b.addEventListener('click', () => gravar(b, b.dataset.vmRegravar)));
+  container.querySelectorAll('[data-vm-tt]').forEach(b => b.addEventListener('click', () => {
+    const r = porId(b.dataset.vmTt), box = container.querySelector(`[data-vm-box="${r.id}"]`);
+    const caminho = String(r.video_url).split('/curso-vitrine/')[1];
+    const legenda = `${String(r.legenda || '').replace(/https?:\/\/\S+/g, '').replace(/\n{2,}/g, '\n').trim()}\nLink na bio.\n${r.hashtags || ''}`.trim();
+    tiktokFormulario(box, { id: r.id, caminho, url: r.video_url, legenda });
+  }));
+}
+
+// Desenho do vídeo vertical 720x1280 (aceite por Reels, TikTok e Shorts), 30 imagens por segundo, com voz.
+function vmCarregarImg(url){ return new Promise(res => { if(!url) return res(null); const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = url; }); }
+async function vmGravar(r, progresso){
+  const W = 720, H = 1280, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const cenas = r.cenas || [];
+  let durs = Array.isArray(r.audio_durs) && r.audio_durs.length === cenas.length ? r.audio_durs.slice() : cenas.map(c => Math.max(2.6, String(c.fala).split(/\s+/).length * 0.42 + 0.6));
+  durs[durs.length - 1] += 1.6; // fecho com o link fica mais tempo no ecrã
+  const total = durs.reduce((a, b) => a + b, 0);
+  const img = await vmCarregarImg(r.produto && (r.produto.imagem_social || r.produto.imagem_url));
+  const logo = await vmCarregarImg('/curso-icon-192.png');
+  const LINK = { site:'placurso.netlify.app/links', loja:'placurso.netlify.app/cursos', produto:'placurso.netlify.app/cursos', binance:'placurso.netlify.app/binance', bybit:'placurso.netlify.app/bybit' }[r.objetivo] || 'placurso.netlify.app/links';
+  // Áudio
+  const ac = new (window.AudioContext || window.webkitAudioContext)(); const dest = ac.createMediaStreamDestination(); let fonte = null;
+  if(r.audio_url){ try{ const buf = await ac.decodeAudioData(await (await fetch(r.audio_url)).arrayBuffer()); fonte = ac.createBufferSource(); fonte.buffer = buf; fonte.connect(dest); }catch(_e){ fonte = null; } }
+  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const tipos = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
+  const tipo = tipos.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(stream, tipo ? { mimeType: tipo, videoBitsPerSecond: 4500000, audioBitsPerSecond: 128000 } : undefined);
+  const partes = []; rec.ondataavailable = e => { if(e.data && e.data.size) partes.push(e.data); };
+  const fim = new Promise(res => rec.onstop = res);
+  // Desenho
+  const NAVY = '#14284B', TEAL = '#3FB6A8', CREME = '#FBF7F0';
+  const quebra = (txt, larg, fonte) => { g.font = fonte; const ps = String(txt).split(/\s+/); const ls = []; let l = ''; for(const p of ps){ const t = l ? l + ' ' + p : p; if(g.measureText(t).width > larg && l){ ls.push(l); l = p; } else l = t; } if(l) ls.push(l); return ls; };
+  const ease = x => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const rr = (x, y, w, h, rad) => { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
+  function desenhar(t){
+    let i = 0, ini = 0; while(i < cenas.length - 1 && t >= ini + durs[i]){ ini += durs[i]; i++; }
+    const c = cenas[i], lt = t - ini, p = lt / durs[i];
+    // fundo com movimento lento
+    const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, NAVY); gr.addColorStop(1, i % 2 ? '#1E3A66' : '#0F1F3B'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.globalAlpha = .08; g.fillStyle = TEAL; g.beginPath(); g.arc(W * .85 - t * 6, H * .18 + Math.sin(t) * 20, 260, 0, Math.PI * 2); g.fill(); g.beginPath(); g.arc(W * .1 + t * 4, H * .82, 200, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    // barra de progresso e marca
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, W, 8); g.fillStyle = TEAL; g.fillRect(0, 0, W * (t / total), 8);
+    if(logo) g.drawImage(logo, 40, 40, 64, 64); g.fillStyle = CREME; g.font = '700 26px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText('PLATAFORMA CURSO', 120, 84);
+    // texto grande do ecrã (entra com impulso)
+    const e = ease(lt / .35); g.save(); g.translate(W / 2, 300); g.scale(.85 + .15 * e, .85 + .15 * e); g.globalAlpha = e;
+    g.textAlign = 'center'; g.fillStyle = CREME; const linhas = quebra((c.ecra || '').toUpperCase(), W - 110, '900 64px system-ui,sans-serif');
+    linhas.slice(0, 3).forEach((l, k) => g.fillText(l, 0, k * 74 - (linhas.length - 1) * 30)); g.restore(); g.globalAlpha = 1;
+    // elemento visual
+    const cy = 700;
+    if(c.visual === 'capa' && img){ const s = 1 + .06 * p, w = 460 * s, h = w * img.height / img.width; g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 40; g.drawImage(img, W / 2 - w / 2, cy - Math.min(h, 520) / 2, w, Math.min(h, 520)); g.restore(); }
+    else if(c.visual === 'lista' || c.visual === 'telemovel'){
+      const its = (c.itens && c.itens.length ? c.itens : [c.ecra]).slice(0, 3);
+      if(c.visual === 'telemovel'){ g.strokeStyle = CREME; g.lineWidth = 8; rr(W / 2 - 170, cy - 290, 340, 580, 46); g.stroke(); }
+      its.forEach((it, k) => { const a = ease((lt - k * .5) / .4); if(a <= 0) return; g.globalAlpha = a; const y = cy - 120 + k * 120; g.fillStyle = 'rgba(255,255,255,.1)'; rr(W / 2 - 280 + (1 - a) * 40, y - 46, 560, 92, 20); g.fill(); g.fillStyle = TEAL; g.font = '900 40px system-ui,sans-serif'; g.textAlign = 'left'; g.fillText('✓', W / 2 - 250, y + 14); g.fillStyle = CREME; g.font = '700 34px system-ui,sans-serif'; g.fillText(quebra(it, 440, '700 34px system-ui,sans-serif')[0] || '', W / 2 - 195, y + 12); g.globalAlpha = 1; });
+    }
+    else if(c.visual === 'numero'){ g.textAlign = 'center'; g.fillStyle = TEAL; g.font = '900 200px system-ui,sans-serif'; g.fillText(String((c.itens || [])[0] || '').slice(0, 6), W / 2, cy + 70); }
+    else if(c.visual === 'link'){
+      const a = ease(lt / .5); g.globalAlpha = a; g.fillStyle = CREME; rr(60, cy - 170, W - 120, 340, 34); g.fill();
+      g.fillStyle = NAVY; g.textAlign = 'center'; g.font = '700 32px system-ui,sans-serif'; g.fillText('Abra no navegador:', W / 2, cy - 90);
+      const [dom, cam] = LINK.split('/'); g.font = '900 46px system-ui,sans-serif'; g.fillText(dom, W / 2, cy - 20); g.fillStyle = TEAL; g.font = '900 78px system-ui,sans-serif'; g.fillText('/' + cam, W / 2, cy + 72);
+      g.fillStyle = NAVY; g.font = '600 28px system-ui,sans-serif'; g.fillText('ou toque no link da bio', W / 2, cy + 130); g.globalAlpha = 1;
+      // seta que pulsa para cima (link da bio / legenda)
+      const pul = 10 * Math.sin(t * 6); g.fillStyle = TEAL; g.beginPath(); g.moveTo(W / 2, cy - 230 + pul); g.lineTo(W / 2 - 34, cy - 190 + pul); g.lineTo(W / 2 + 34, cy - 190 + pul); g.fill();
+    }
+    else { // pessoa: silhueta simples e calma
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.beginPath(); g.arc(W / 2, cy - 90 + Math.sin(t * 2) * 6, 110, 0, Math.PI * 2); g.fill(); rr(W / 2 - 170, cy + 40, 340, 260, 120); g.fill();
+    }
+    // legenda falada (3 palavras de cada vez, palavra destacada a cor)
+    const pal = String(c.fala).split(/\s+/); const k = Math.min(pal.length - 1, Math.floor(p * pal.length * 1.02)); const bloco = Math.floor(k / 3) * 3;
+    const parte = pal.slice(bloco, bloco + 3); g.textAlign = 'left'; let fs = 58, larg = 0;
+    do { g.font = `900 ${fs}px system-ui,sans-serif`; larg = parte.reduce((s, w) => s + g.measureText(w.toUpperCase() + ' ').width, 0); fs -= 4; } while(larg > W - 100 && fs > 30); let x = W / 2 - larg / 2; const y = H - 250;
+    g.fillStyle = 'rgba(0,0,0,.35)'; rr(x - 24, y - 64, larg + 48, 90, 18); g.fill();
+    const dst = String(c.destaque || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    parte.forEach((w, j) => { const limpo = w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''); g.fillStyle = (dst && limpo === dst) || bloco + j === k ? TEAL : '#FFFFFF'; g.fillText(w.toUpperCase(), x, y); x += g.measureText(w.toUpperCase() + ' ').width; });
+    // rodapé fixo com o link (fácil de ler e copiar)
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '700 28px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText(LINK, W / 2, H - 110);
+  }
+  desenhar(0);
+  rec.start(500); if(fonte) fonte.start();
+  const t0 = performance.now();
+  await new Promise(res => { const passo = () => { const t = (performance.now() - t0) / 1000; if(t >= total){ desenhar(total - .01); return res(); } desenhar(t); progresso && progresso(`A gravar… ${Math.round(t)} de ${Math.round(total)} s`); requestAnimationFrame(passo); }; requestAnimationFrame(passo); });
+  await new Promise(res => setTimeout(res, 300)); rec.stop(); await fim; try{ ac.close(); }catch(_e){}
+  const blob = new Blob(partes, { type: (tipo || 'video/webm').split(';')[0] });
+  return { blob, mp4: /mp4/.test(tipo) };
+}
+
 // Publicação no TikTok segundo as regras de partilha de conteúdo da TikTok (Content Posting API)
 const TT_PRIV = { PUBLIC_TO_EVERYONE:'Todos', MUTUAL_FOLLOW_FRIENDS:'Amigos', FOLLOWER_OF_CREATOR:'Seguidores', SELF_ONLY:'Só eu' };
-async function tiktokFormulario(box){
+async function tiktokFormulario(box, pre){
   box.innerHTML = '<p class="pcx-muted" style="margin-top:10px">A ler a conta do TikTok…</p>';
   const r = await redesChamar({ acao:'tiktok_criador' });
   if(r.erro){ box.innerHTML = `<p style="color:#C0392B;margin-top:10px">${esc(r.erro)}</p>`; return; }
@@ -8187,9 +8343,9 @@ async function tiktokFormulario(box){
   const chk = (id, rot, off) => `<label style="display:flex;gap:8px;align-items:center;margin:6px 0;${off ? 'opacity:.55' : ''}"><input type="checkbox" id="${id}" ${off ? 'disabled' : ''}> ${rot}${off ? ' (desligado nas definições da conta)' : ''}</label>`;
   box.innerHTML = `<div style="margin-top:12px">
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">${c.creator_avatar_url ? `<img src="${escAttr(c.creator_avatar_url)}" alt="" style="width:40px;height:40px;border-radius:50%">` : ''}<div><b>A publicar em: ${esc(c.creator_nickname || c.creator_username || 'conta ligada')}</b><div class="pcx-muted">@${esc(c.creator_username || '')}</div></div></div>
-    <div class="field"><label>Vídeo (até ${Math.floor(max / 60)} min)</label><input type="file" id="ttVideo" accept="video/mp4,video/quicktime,video/webm"></div>
+    ${pre ? `<div class="pcx-muted" style="margin-bottom:6px">Vídeo do motor de vídeos</div><input type="file" id="ttVideo" style="display:none">` : `<div class="field"><label>Vídeo (até ${Math.floor(max / 60)} min)</label><input type="file" id="ttVideo" accept="video/mp4,video/quicktime,video/webm"></div>`}
     <video id="ttPrev" controls playsinline style="display:none;width:100%;max-height:360px;border-radius:10px;background:#000"></video>
-    <div class="field"><label>Legenda</label><textarea id="ttTitulo" rows="3" maxlength="2200" placeholder="Escreva a legenda e as hashtags"></textarea></div>
+    <div class="field"><label>Legenda</label><textarea id="ttTitulo" rows="3" maxlength="2200" placeholder="Escreva a legenda e as hashtags">${pre ? esc(pre.legenda || '') : ''}</textarea></div>
     <div class="field"><label>Quem pode ver este vídeo</label><select id="ttPriv"><option value="">Escolha…</option>${op}</select></div>
     <div><b>Permitir que outros:</b></div>
     ${chk('ttCom', 'Comentem', c.comment_disabled)}${chk('ttDuet', 'Façam Duet', c.duet_disabled)}${chk('ttStitch', 'Façam Stitch', c.stitch_disabled)}
@@ -8231,17 +8387,21 @@ async function tiktokFormulario(box){
     v.onerror = () => { clearTimeout(semLer); lidoDur = true; duracaoOk = true; atualizar(); };
     v.onloadedmetadata = () => { clearTimeout(semLer); lidoDur = true; duracaoOk = !isFinite(v.duration) || v.duration <= max; $q('ttMsg').textContent = duracaoOk ? '' : `O vídeo tem ${Math.round(v.duration)} s; o máximo desta conta é ${max} s.`; $q('ttMsg').style.color = '#C0392B'; atualizar(); };
   });
+  if(pre){ ficheiro = { name: pre.caminho, type: 'video/mp4' }; const v = $q('ttPrev'); v.src = pre.url; v.style.display = '';
+    v.onloadedmetadata = () => { lidoDur = true; duracaoOk = !isFinite(v.duration) || v.duration <= max; atualizar(); };
+    setTimeout(() => { if(!lidoDur){ lidoDur = true; duracaoOk = true; atualizar(); } }, 4000); }
   $q('ttPublicar').addEventListener('click', async (ev) => {
     const msg = (t, bom) => { $q('ttMsg').textContent = t; $q('ttMsg').style.color = bom ? '#1F7A55' : '#C0392B'; };
     const f = falta(); if(f.length) return msg('Falta: ' + f.join('; ') + '.');
     ev.target.disabled = true; msg('A enviar o vídeo…', true);
     const ext = (ficheiro.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
     const caminho = `tiktok/${Date.now()}.${ext}`;
-    const up = await sb.storage.from('curso-vitrine').upload(caminho, ficheiro, { contentType: ficheiro.type || 'video/mp4' });
-    if(up.error){ ev.target.disabled = false; return msg('Falhou o envio: ' + up.error.message); }
-    const r = await redesChamar({ acao:'tiktok_publicar', caminho, titulo:$q('ttTitulo').value, privacidade:$q('ttPriv').value, comentarios:$q('ttCom').checked, duet:$q('ttDuet').checked, stitch:$q('ttStitch').checked, comercial:$q('ttComercial').checked, marca_propria:$q('ttMarca').checked, conteudo_marca:$q('ttBC').checked });
+    if(!pre){ const up = await sb.storage.from('curso-vitrine').upload(caminho, ficheiro, { contentType: ficheiro.type || 'video/mp4' });
+    if(up.error){ ev.target.disabled = false; return msg('Falhou o envio: ' + up.error.message); } }
+    const r = await redesChamar({ acao:'tiktok_publicar', caminho: pre ? pre.caminho : caminho, titulo:$q('ttTitulo').value, privacidade:$q('ttPriv').value, comentarios:$q('ttCom').checked, duet:$q('ttDuet').checked, stitch:$q('ttStitch').checked, comercial:$q('ttComercial').checked, marca_propria:$q('ttMarca').checked, conteudo_marca:$q('ttBC').checked });
     if(r.erro){ ev.target.disabled = false; return msg(r.erro); }
     msg('Enviado. O TikTok pode demorar alguns minutos a processar o vídeo.', true);
+    if(pre && pre.id) videoMotor({ acao:'tiktok_feito', id: pre.id, publish_id: r.publish_id });
     for(let i = 0; i < 12; i++){
       await new Promise(f => setTimeout(f, 5000));
       const e2 = await redesChamar({ acao:'tiktok_estado', publish_id:r.publish_id });
