@@ -8200,9 +8200,9 @@ async function tiktokFormulario(box){
         <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="ttBC"> Conteúdo de marca de terceiros (fica identificado como "Parceria paga")</label>
         <p id="ttComAviso" class="pcx-muted"></p></div></div>
     <p id="ttDecl" class="pcx-muted" style="margin-top:10px"></p>
-    <button class="btn-submit" id="ttPublicar" disabled style="opacity:.5">Publicar no TikTok</button>
+    <button class="btn-submit" id="ttPublicar" style="opacity:.6">Publicar no TikTok</button>
     <div id="ttMsg" style="margin-top:8px;font-weight:700"></div></div>`;
-  const $q = id => box.querySelector('#' + id); let duracaoOk = false, ficheiro = null;
+  const $q = id => box.querySelector('#' + id); let duracaoOk = false, ficheiro = null, lidoDur = false;
   const atualizar = () => {
     const com = $q('ttComercial').checked, marca = $q('ttMarca').checked, bc = $q('ttBC').checked;
     $q('ttComOps').style.display = com ? '' : 'none';
@@ -8213,18 +8213,27 @@ async function tiktokFormulario(box){
       ? 'Ao publicar, aceita a <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank" rel="noopener">Política de Conteúdo de Marca</a> e a <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Confirmação de Uso de Música</a> do TikTok.'
       : 'Ao publicar, aceita a <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Confirmação de Uso de Música</a> do TikTok.';
     $q('ttDecl').innerHTML = termos;
-    const pronto = ficheiro && duracaoOk && $q('ttPriv').value && (!com || marca || bc);
-    $q('ttPublicar').disabled = !pronto; $q('ttPublicar').style.opacity = pronto ? '1' : '.5';
+    const pronto = !falta().length;
+    $q('ttPublicar').style.opacity = pronto ? '1' : '.6';
   };
-  ['ttPriv', 'ttComercial', 'ttMarca', 'ttBC'].forEach(id => $q(id).addEventListener('change', atualizar));
+  const falta = () => { const f = []; const com = $q('ttComercial').checked;
+    if(!ficheiro) f.push('escolha o vídeo');
+    else if(!duracaoOk) f.push(lidoDur ? `o vídeo passa do máximo de ${max} s` : 'aguarde a leitura do vídeo');
+    if(!$q('ttPriv').value) f.push('escolha "Quem pode ver este vídeo"');
+    if(com && !$q('ttMarca').checked && !$q('ttBC').checked) f.push('no conteúdo comercial, marque uma das opções');
+    return f; };
+  ['ttPriv', 'ttComercial', 'ttMarca', 'ttBC'].forEach(id => $q(id).addEventListener('change', atualizar)); atualizar();
   $q('ttVideo').addEventListener('change', () => {
-    ficheiro = $q('ttVideo').files[0] || null; duracaoOk = false; const v = $q('ttPrev');
+    ficheiro = $q('ttVideo').files[0] || null; duracaoOk = false; lidoDur = false; const v = $q('ttPrev');
     if(!ficheiro){ v.style.display = 'none'; atualizar(); return; }
     v.src = URL.createObjectURL(ficheiro); v.style.display = '';
-    v.onloadedmetadata = () => { duracaoOk = v.duration <= max; $q('ttMsg').textContent = duracaoOk ? '' : `O vídeo tem ${Math.round(v.duration)} s; o máximo desta conta é ${max} s.`; $q('ttMsg').style.color = '#C0392B'; atualizar(); };
+    const semLer = setTimeout(() => { if(!lidoDur){ lidoDur = true; duracaoOk = true; atualizar(); } }, 4000);
+    v.onerror = () => { clearTimeout(semLer); lidoDur = true; duracaoOk = true; atualizar(); };
+    v.onloadedmetadata = () => { clearTimeout(semLer); lidoDur = true; duracaoOk = !isFinite(v.duration) || v.duration <= max; $q('ttMsg').textContent = duracaoOk ? '' : `O vídeo tem ${Math.round(v.duration)} s; o máximo desta conta é ${max} s.`; $q('ttMsg').style.color = '#C0392B'; atualizar(); };
   });
   $q('ttPublicar').addEventListener('click', async (ev) => {
     const msg = (t, bom) => { $q('ttMsg').textContent = t; $q('ttMsg').style.color = bom ? '#1F7A55' : '#C0392B'; };
+    const f = falta(); if(f.length) return msg('Falta: ' + f.join('; ') + '.');
     ev.target.disabled = true; msg('A enviar o vídeo…', true);
     const ext = (ficheiro.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
     const caminho = `tiktok/${Date.now()}.${ext}`;
