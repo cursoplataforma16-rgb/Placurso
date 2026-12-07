@@ -36,3 +36,4 @@ with sync_playwright() as p:
     b.close()
 json.dump(r, open('diag/resultado.json','w'), ensure_ascii=False, indent=1)
 print(json.dumps(r, ensure_ascii=False, indent=1))
+# segunda verificação: anúncio 300x250
