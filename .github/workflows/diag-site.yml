@@ -1,0 +1,25 @@
+name: Diagnóstico do site (anúncios e velocidade)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/diag-site.yml', 'scripts/diag_site.py']
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.49.1
+      - run: python scripts/diag_site.py
+      - name: Guardar o resultado no ramo diagnostico
+        run: |
+          cd diag && git init -q && git checkout -q -b diagnostico
+          git config user.email "diag@placurso" && git config user.name "diag"
+          git add -A && git commit -qm "diagnóstico $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" diagnostico
