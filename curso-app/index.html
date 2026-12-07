@@ -8331,6 +8331,7 @@ async function vmGravar(r, progresso){
   const blob = new Blob(partes, { type: (tipo || 'video/webm').split(';')[0] });
   return { blob, mp4: /mp4/.test(tipo) };
 }
+// FIM vmGravar (scripts/render_videos.py copia daqui até esta linha)
 
 // Publicação no TikTok segundo as regras de partilha de conteúdo da TikTok (Content Posting API)
 const TT_PRIV = { PUBLIC_TO_EVERYONE:'Todos', MUTUAL_FOLLOW_FRIENDS:'Amigos', FOLLOWER_OF_CREATOR:'Seguidores', SELF_ONLY:'Só eu' };

@@ -3,6 +3,7 @@
 // O vídeo é desenhado no painel do CEO (navegador), sem custos de servidor.
 // Ações: criar {n?, objetivo?} · voz {id} · listar · guardar_video {id, caminho} · estado {id, estado} · ciclo (agendador)
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
 
 const URL_ = Deno.env.get('SUPABASE_URL')!;
 const SRK = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -16,6 +17,15 @@ const J = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, 
 type A = any;
 
 async function get(nome: string) { const { data } = await db.from('segredos').select('valor').eq('nome', nome).maybeSingle(); return String(data?.valor || '').trim(); }
+// Máquina do GitHub (gravação automática): prova a identidade com o token OIDC, sem segredos guardados no repositório.
+const JWKS = createRemoteJWKSet(new URL('https://token.actions.githubusercontent.com/.well-known/jwks'));
+async function doGithub(req: Request) {
+  const t = req.headers.get('x-github-oidc'); if (!t) return false;
+  try {
+    const { payload } = await jwtVerify(t, JWKS, { issuer: 'https://token.actions.githubusercontent.com', audience: 'placurso-video' });
+    return payload.repository === 'cursoplataforma16-rgb/Placurso' && payload.ref === 'refs/heads/main' && String(payload.workflow_ref || '').includes('.github/workflows/videos.yml');
+  } catch (_e) { return false; }
+}
 async function autorizado(req: Request) {
   const c = req.headers.get('x-cron'); if (c && c === await get('CRON_SEGREDO')) return true;
   const tk = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''); if (!tk) return false;
@@ -239,18 +249,41 @@ async function publicarYoutube(r: A) {
   if (!up.j.id) return { erro: 'youtube envio ' + up.status };
   return { ok: true, id: up.j.id };
 }
+// TikTok: as regras pedem que o dono confirme cada publicação. O vídeo vai sozinho para a caixa de entrada
+// da app TikTok (rascunho); o CEO só toca em Publicar na app.
+async function tiktokToken(): Promise<string> {
+  const { data: c } = await db.from('tiktok_conta').select('*').eq('id', 1).maybeSingle();
+  if (!c?.access_token) return '';
+  if (c.expira_em && new Date(c.expira_em).getTime() - Date.now() > 5 * 60 * 1000) return c.access_token;
+  const t = await fj('https://open.tiktokapis.com/v2/oauth/token/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_key: await get('TIKTOK_CLIENT_KEY'), client_secret: await get('TIKTOK_CLIENT_SECRET'), grant_type: 'refresh_token', refresh_token: c.refresh_token || '' }) });
+  if (!t.j.access_token) return '';
+  await db.from('tiktok_conta').update({ access_token: t.j.access_token, refresh_token: t.j.refresh_token || c.refresh_token, expira_em: new Date(Date.now() + (t.j.expires_in || 86400) * 1000).toISOString(), atualizado_em: new Date().toISOString() }).eq('id', 1);
+  return t.j.access_token;
+}
+async function publicarTiktok(r: A) {
+  const tk = await tiktokToken(); if (!tk) return { erro: 'tiktok não ligado' };
+  const v = await fetch(r.video_url); if (!v.ok) return { erro: 'video ' + v.status };
+  const bytes = new Uint8Array(await v.arrayBuffer());
+  const ini = await fj('https://open.tiktokapis.com/v2/post/publish/inbox/video/init/', { method: 'POST', headers: { Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify({ source_info: { source: 'FILE_UPLOAD', video_size: bytes.length, chunk_size: bytes.length, total_chunk_count: 1 } }) });
+  const pid = ini.j?.data?.publish_id, up = ini.j?.data?.upload_url;
+  if (!pid || !up) return { erro: 'tiktok: ' + (ini.j?.error?.message || ini.j?.error?.code || ini.status) };
+  const put = await fetch(up, { method: 'PUT', headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(bytes.length), 'Content-Range': `bytes 0-${bytes.length - 1}/${bytes.length}` }, body: bytes });
+  if (!put.ok) return { erro: 'tiktok envio ' + put.status };
+  await db.from('notificacoes_sistema').insert({ tipo: 'tiktok_rascunho', mensagem: 'Vídeo novo no TikTok. Abra a app do TikTok (caixa de entrada) e toque em Publicar. Legenda: ' + String(r.legenda || '').replace(/https?:\/\/\S+/g, '').slice(0, 300) + ' Link na bio.' }).then(() => {}, () => {});
+  return { ok: true, id: pid, rascunho: true };
+}
 async function publicarDevidos() {
   const { data: rs } = await db.from('video_roteiros').select('*').eq('estado', 'gravado').not('video_url', 'is', null).limit(20);
   for (const r of rs || []) {
     const ag = (r.externo?.agenda || {}) as Record<string, string>; const feito = (r.externo?.feito || {}) as Record<string, A>;
-    for (const rede of ['facebook', 'instagram', 'youtube']) {
+    for (const rede of ['facebook', 'instagram', 'youtube', 'tiktok']) {
       if (!ag[rede] || feito[rede]?.ok || (feito[rede]?.tentativas || 0) >= 3 || new Date(ag[rede]).getTime() > Date.now()) continue;
-      const res = rede === 'facebook' ? await publicarFacebook(r) : rede === 'instagram' ? await publicarInstagram(r) : await publicarYoutube(r);
+      const res = rede === 'facebook' ? await publicarFacebook(r) : rede === 'instagram' ? await publicarInstagram(r) : rede === 'tiktok' ? await publicarTiktok(r) : await publicarYoutube(r);
       feito[rede] = { ...res, em: new Date().toISOString(), tentativas: (feito[rede]?.tentativas || 0) + 1 };
       if (!res.ok && feito[rede].tentativas < 3) delete feito[rede].ok;
       const ext = { ...(r.externo || {}), feito };
-      const restantes = ['facebook', 'instagram', 'youtube'].filter(x => ag[x] && !(feito[x]?.ok || feito[x]?.tentativas >= 3));
-      await db.from('video_roteiros').update({ externo: ext, estado: restantes.length || (ag.tiktok && !feito.tiktok) ? 'gravado' : 'publicado' }).eq('id', r.id);
+      const restantes = ['facebook', 'instagram', 'youtube', 'tiktok'].filter(x => ag[x] && !(feito[x]?.ok || feito[x]?.tentativas >= 3));
+      await db.from('video_roteiros').update({ externo: ext, estado: restantes.length ? 'gravado' : 'publicado' }).eq('id', r.id);
       return { rede, id: r.id, ...res }; // uma publicação por chamada (tempo da função)
     }
   }
@@ -292,8 +325,10 @@ async function responderComentarios() {
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-  if (!(await autorizado(req))) return J({ erro: 'sem_permissao' }, 401);
+  const gh = await doGithub(req);
+  if (!gh && !(await autorizado(req))) return J({ erro: 'sem_permissao' }, 401);
   const b: A = await req.json().catch(() => ({}));
+  if (gh && !['render_fila', 'render_feito'].includes(b.acao)) return J({ erro: 'sem_permissao' }, 403);
   try {
     switch (b.acao) {
       case 'criar': {
@@ -302,10 +337,22 @@ Deno.serve(async (req: Request) => {
         return J({ ok: ids.length > 0, ids, erros });
       }
       case 'voz': return J(await voz(Number(b.id)));
+      case 'render_fila': {
+        // Roteiros com voz e sem vídeo, com um endereço de envio assinado (só serve para esse ficheiro).
+        const { data: rs } = await db.from('video_roteiros').select('*, produto:produtos(nome,imagem_social,imagem_url)').eq('estado', 'pronto').is('video_url', null).order('criado_em').limit(Math.min(3, Number(b.max) || 2));
+        const fila: A[] = [];
+        for (const r of rs || []) {
+          const caminho = `videos/v-${r.id}-${Date.now()}.mp4`;
+          const s2 = await db.storage.from('curso-vitrine').createSignedUploadUrl(caminho);
+          if (s2.data?.signedUrl) fila.push({ roteiro: r, caminho, upload_url: s2.data.signedUrl });
+        }
+        return J({ ok: true, fila });
+      }
       case 'tiktok_feito': { const { data: r1 } = await db.from('video_roteiros').select('externo,redes').eq('id', Number(b.id)).single(); const ext = { ...(r1?.externo || {}) }; ext.feito = { ...(ext.feito || {}), tiktok: { ok: true, id: String(b.publish_id || ''), em: new Date().toISOString() } }; await db.from('video_roteiros').update({ externo: ext }).eq('id', Number(b.id)); return J({ ok: true }); }
       case 'responder': return J(await responderComentarios());
       case 'publicar_devidos': return J((await publicarDevidos()) || { nada: true });
       case 'listar': { const { data } = await db.from('video_roteiros').select('*, produto:produtos(nome,imagem_social,imagem_url)').neq('estado', 'ignorado').order('criado_em', { ascending: false }).limit(30); return J({ ok: true, lista: data || [] }); }
+      case 'render_feito':
       case 'guardar_video': {
         const caminho = String(b.caminho || ''); if (!/^videos\/[\w.-]+$/.test(caminho)) return J({ erro: 'caminho' }, 400);
         const url = `${URL_}/storage/v1/object/public/curso-vitrine/${caminho}`;
@@ -324,6 +371,9 @@ Deno.serve(async (req: Request) => {
         if (semVoz?.length) return J({ ok: true, voz: await voz(semVoz[0].id) });
         const { count } = await db.from('video_roteiros').select('id', { count: 'exact', head: true }).in('estado', ['roteiro', 'pronto']);
         if ((count || 0) >= 3) return J({ ok: true, nada: true });
+        // No máximo 3 vídeos novos por dia (chega para 2 no Facebook, 2 no Instagram, 1 no TikTok e 1 no YouTube).
+        const { count: hoje } = await db.from('video_roteiros').select('id', { count: 'exact', head: true }).gte('criado_em', new Date(Date.now() - 864e5).toISOString()).neq('estado', 'ignorado');
+        if ((hoje || 0) >= 3) return J({ ok: true, nada: 'limite_diario' });
         try { return J({ ok: true, criado: await criarUm() }); } catch (e) { return J({ ok: false, erro: String((e as Error).message || e) }); }
       }
       default: return J({ erro: 'acao' }, 400);
