@@ -189,7 +189,8 @@ async function voz(id: number) {
 // Facebook 8-12 h em dias úteis e tarde/noite; Instagram 9 h e 18-20 h; TikTok 18-23 h (domingo à noite forte);
 // YouTube Shorts 16-19 h (sexta e sábado). Hora local do público (Luanda, UTC+1). Mínimo 4 h entre vídeos na mesma rede.
 const PICOS: Record<string, number[]> = { facebook: [9, 13, 19], instagram: [12, 18, 20], tiktok: [19, 21], youtube: [17] };
-const MAX_DIA: Record<string, number> = { facebook: 2, instagram: 2, tiktok: 1, youtube: 1 };
+// Facebook: os Reels são o que mais espalha, por isso recebe todos os vídeos do dia (até 3).
+const MAX_DIA: Record<string, number> = { facebook: 3, instagram: 2, tiktok: 1, youtube: 1 };
 const FUSO = 1; // Luanda
 const ESPACO_MS = 4 * 3600e3;
 async function agendar(redes: string[], proprio = 0) {
