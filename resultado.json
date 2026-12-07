@@ -1,0 +1,45 @@
+{
+ "dom_s": 3.8,
+ "load_s": 4.8,
+ "slots": [
+  {
+   "id": "pcAnuncio0",
+   "html": "<div class=\"pc-anuncio\" data-anuncio=\"destaques\"><span class=\"pc-anuncio-etq\">Destaque</span><div><b>Oferta de hoje: 3 produtos juntos</b><p>Mais barato do que comprar um a um. Amanhã são outros 3.</p></div><button type=\"button\" class=\"pc-anuncio-bt\" data-anuncio-ir=\"oferta\">Ver a oferta</button></d",
+   "vis": 81
+  },
+  {
+   "id": "pcAnuncio1",
+   "html": "<div class=\"pc-anuncio pc-anuncio-rede\" data-anuncio=\"loja\"><span class=\"pc-anuncio-etq\">Publicidade</span><iframe data-aa=\"2462903\" src=\"https://acceptable.a-ads.com/2462903/?size=300x250\" loading=\"lazy\" title=\"Publicidade\" style=\"width:300px;max-width:100%;height:250px;border:0;overflow:hidden;bac",
+   "vis": 276
+  },
+  {
+   "id": "pcAnuncio2",
+   "html": "<div class=\"pc-anuncio\" data-anuncio=\"cursos\"><span class=\"pc-anuncio-etq\">Destaque</span><div><b>Convide amigos e ganhe dias grátis</b><p>Cada amigo que entrar pelo seu link dá-lhe 1 crédito (1 dia de aulas).</p></div><button type=\"button\" class=\"pc-anuncio-bt\" data-anuncio-ir=\"aprender\">Pegar o me",
+   "vis": 0
+  }
+ ],
+ "aads_texto": "Web3-Native Marketing Hub\n\nGet free offer\n\nmaads.com",
+ "aads_html": "<!DOCTYPE html><html lang=\"en\"><head>\n    <meta charset=\"utf-8\">\n    <meta content=\"width=device-width, initial-scale=1.0\" name=\"viewport\">\n    <meta server=\"adv20.a-ads.com/\">\n    <meta http-equiv=\"refresh\" content=\"180\">\n    <link rel=\"preconnect\" href=\"https://fonts.googleapis.com\">\n    <link rel=\"preconnect\" href=\"https://fonts.gstatic.com\" crossorigin=\"\">\n    <link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap\">\n    <style>\n  * {\n    margin: 0;\n    padding: 0;\n    -webkit-box-sizing: border-box;\n    box-sizing: border-box;\n  }\n  \n  html, body {\n    width: 100%;\n    height: 100%;\n    overflow: hidden;\n    font-family: Inter, sans-serif;\n  }\n  \n  .banner {\n    width: 100vw;\n    height: 100vh;\n  }\n  .banner a {\n    text-decoration: none;\n  }\n  .banner .overlay {\n    position: absolute;\n    background-color: rgba(0, 0, 0, 0.12);\n    -webkit-transition: all 0.15s ease-in-out;\n    -o-transition: all 0.15s ease-in-out;\n    transition: all 0.15s ease-in-out;\n    width: 100%;\n    height: 100%;\n    top: 0;\n    left: 0;\n    visibility: hidden;\n    opacity: 0;\n  }\n  .banner .text-container {\n    width: 100%;\n    height: 100%;\n    display: -webkit-box;\n    display: -ms-flexbox;\n    display: flex;\n    -webkit-box-orient: vertical;\n    -webkit-box-direction: normal;\n    -ms-flex-direction: column;\n    flex-direction: column;\n    text-align: center;\n    -webkit-box-pack: center;\n    -ms-flex-pack: center;\n    justify-content:",
+ "aads_pedidos": [
+  [
+   200,
+   "https://acceptable.a-ads.com/2462903/?size=300x250"
+  ]
+ ],
+ "erros": [
+  "warning: ⚠ DADOS_PAGAMENTO ainda tem valores por preencher — edite essa constante antes de publicar a vitrine."
+ ],
+ "bytes": 454521,
+ "titulo": "Plataforma Curso — aulas grátis e ferramentas prontas a usar",
+ "selo": [
+  "SELO visivel: true",
+  "SCRIPT#. :: <script src=\"/creative-studio.js?v=1\"></script>",
+  "SCRIPT#. :: <script src=\"/creative-studio-ui.js?v=1\"></script>",
+  "SCRIPT#. :: <script async=\"\" src=\"/.netlify/scripts/hud?variant=public\" data-nf-variant=\"public\" data-netlify-site-id=\"3dc0abff-f8d8-4a63-9589-17b7e09f9710\" data-app-host=\"app.netlify.com\" data-account-tier=\"free",
+  "SCRIPT#. :: <script async=\"\" src=\"/.netlify/scripts/hud?variant=public\" data-nf-variant=\"public\" data-netlify-site-id=\"3dc0abff-f8d8-4a63-9589-17b7e09f9710\" data-app-host=\"app.netlify.com\" data-account-tier=\"free",
+  "IFRAME#nl-badge-frame. :: <iframe id=\"nl-badge-frame\" title=\"Powered by Netlify\" srcdoc=\"&lt;!doctype html&gt;&lt;html class=&quot;nl-narrow&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;color-",
+  "DIV#off22Bar.off22-bar :: <div id=\"off22Bar\" class=\"off22-bar\"><span class=\"off22-dot\"></span><span id=\"off22Label\">Online</span><span id=\"off22Count\"></span><button class=\"off22-btn\" id=\"off22Toggle\">Estado</button></div>",
+  "DIV#off22Panel.off22-panel :: <div id=\"off22Panel\" class=\"off22-panel\"><h3>Modo offline</h3><p>O sistema mantém uma fila local para operações preparadas para trabalhar sem internet. Quando a ligação regressa, tenta enviá-las ao Su",
+  "BUTTON#dvFabGlobal.dv-assist-fab :: <button id=\"dvFabGlobal\" type=\"button\" class=\"dv-assist-fab\" style=\"display: flex;\"><span>Dúvidas? Pergunte</span></button>"
+ ]
+}
