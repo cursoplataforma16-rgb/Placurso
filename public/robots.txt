@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /ceo
+Disallow: /ceo.html
+Sitemap: https://placurso.netlify.app/sitemap.xml

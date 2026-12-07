@@ -1,0 +1,17 @@
+/cursos /cursos/index.html 200!
+/cursos/ /cursos/index.html 200!
+/ceo /ceo.html 200!
+/ceo/* /ceo.html 200!
+
+# Aplicação completa da Plataforma Curso (scripts/add_curso_app.py)
+/vendor/supabase-js.js   https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2                          200
+/vendor/jspdf.js         https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js                200
+/vendor/pdf.js           https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js             200
+/vendor/pdf.worker.js    https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js      200
+/infoprodutos            /cursos            301
+/infoprodutos/*          /cursos            301
+/falar                   /cursos?falar=1    302
+/inicio                  /inicio.html       200
+/api/redes               https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes                    200
+/tiktok*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/tiktok:splat   200
+/google*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/google:splat   200

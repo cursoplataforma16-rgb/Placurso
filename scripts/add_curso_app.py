@@ -29,7 +29,7 @@ EM_RAIZ_COM_NOME = {"index.html": "cursos-app.html", "sw.js": "cursos-sw.js"}
 NA_RAIZ = [
     "vendor", "manifest-curso.json", "annan-online-bridge.js", "creative-studio.js",
     "creative-studio-ui.js", "annan-creative.js", "optimize-supabase-media.js",
-    "privacidade-curso.html", "termos-curso.html", "curso-tiktok-icon-1024.png", "psico.js", "annan-guia.js", "capa.js", "guias",
+    "privacidade-curso.html", "termos-curso.html", "links.html", "favicon.ico", "curso-tiktok-icon-1024.png", "psico.js", "annan-guia.js", "capa.js", "guias",
     "annan-offline",
 ]
 
@@ -43,6 +43,10 @@ REDIRECTS = """
 /infoprodutos/*          /cursos            301
 /falar                   /cursos?falar=1    302
 /inicio                  /inicio.html       200
+/links                   /links.html        200
+/bio                     /links.html        200
+/binance                 /links?ir=binance  302
+/bybit                   /links?ir=bybit    302
 /api/redes               https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes                    200
 /tiktok*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/tiktok:splat   200
 /google*                 https://tgcdnmhhqrukjjeohhdj.supabase.co/functions/v1/redes/verificar/google:splat   200

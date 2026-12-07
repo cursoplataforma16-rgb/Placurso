@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plataforma Curso · Links</title>
+<meta name="description" content="Aprender grátis, livros e ferramentas da Plataforma Curso, e as contas Binance e Bybit com o nosso link.">
+<link rel="icon" href="/curso-icon-192.png" type="image/png">
+<link rel="canonical" href="https://placurso.netlify.app/links">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#14284B;color:#fff;min-height:100vh}
+.w{max-width:480px;margin:0 auto;padding:28px 18px 40px}
+.top{text-align:center;margin-bottom:22px}
+.top img{width:72px;height:72px;border-radius:18px}
+h1{font-size:22px;margin:12px 0 4px}
+.top p{margin:0;opacity:.8;font-size:14px}
+a.b{display:flex;align-items:center;gap:14px;text-decoration:none;color:#14284B;background:#fff;border-radius:16px;padding:16px 18px;margin:12px 0;min-height:72px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+a.b:active{transform:scale(.98)}
+.ic{flex:0 0 44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff}
+.t{font-weight:800;font-size:17px}
+.s{font-size:13px;opacity:.75;margin-top:2px}
+.seta{margin-left:auto;font-size:22px;opacity:.5}
+.aviso{font-size:12px;opacity:.7;line-height:1.5;margin-top:22px;text-align:center}
+.aviso a{color:#fff}
+#ir{display:none;text-align:center;padding-top:30vh;font-size:18px}
+</style>
+</head>
+<body>
+<div id="ir"></div>
+<div class="w" id="lista">
+  <div class="top">
+    <img src="/curso-icon-192.png" alt="Plataforma Curso">
+    <h1>Plataforma Curso</h1>
+    <p>Aprender, aplicar, crescer. Escolha por onde começar.</p>
+  </div>
+  <a class="b" href="/" data-ev="links_aprender"><span class="ic" style="background:#3FB6A8">A</span><span><div class="t">Aprender grátis</div><div class="s">Desafios de 60 segundos e aulas</div></span><span class="seta">›</span></a>
+  <a class="b" href="/cursos" data-ev="links_loja"><span class="ic" style="background:#14284B">L</span><span><div class="t">Livros e ferramentas</div><div class="s">Guias práticos a partir de 1 000 Kz</div></span><span class="seta">›</span></a>
+  <a class="b" href="/binance" data-ev="links_binance"><span class="ic" style="background:#F0B90B;color:#14284B">B</span><span><div class="t">Abrir conta na Binance</div><div class="s">Registo grátis com o nosso link</div></span><span class="seta">›</span></a>
+  <a class="b" href="/bybit" data-ev="links_bybit"><span class="ic" style="background:#17181E">Y</span><span><div class="t">Abrir conta na Bybit</div><div class="s">Registo grátis e cartão Bybit</div></span><span class="seta">›</span></a>
+  <a class="b" href="https://wa.me/244958392006" data-ev="links_whatsapp"><span class="ic" style="background:#1F7A55">W</span><span><div class="t">Falar connosco</div><div class="s">WhatsApp 958 392 006</div></span><span class="seta">›</span></a>
+  <p class="aviso">Binance e Bybit: links de parceria. Criptomoedas têm risco e o valor pode descer; nunca use dinheiro de que precisa. Não prometemos ganhos.<br><a href="/termos-curso.html">Termos de serviço</a> · <a href="/privacidade-curso.html">Política de privacidade</a></p>
+</div>
+<script>
+(function(){
+  var URL_SB = 'https://tgcdnmhhqrukjjeohhdj.supabase.co', KEY = 'sb_publishable_AhO1lLje28vW7cHsCHg_Zg_sVA9N5k1';
+  var DESTINO = {
+    binance: 'https://www.binance.com/register?ref=758628538',
+    bybit: 'https://www.bybit.com/invite?ref=AGBWMZV'
+  };
+  var q = new URLSearchParams(location.search);
+  function sid(){ try{ var s = localStorage.getItem('pc_sid'); if(!s){ s = 'l' + Date.now() + Math.random().toString(36).slice(2, 7); localStorage.setItem('pc_sid', s); } return s; }catch(e){ return 'l' + Date.now(); } }
+  function medir(ev){
+    try{
+      var b = JSON.stringify({ p_sid: sid(), p_marca:'curso', p_pagina: location.pathname, p_origem: q.get('utm_source') || (document.referrer ? new URL(document.referrer).hostname : 'direto'), p_campanha: q.get('utm_campaign') || '', p_dispositivo:'', p_sistema:'', p_segundos:0, p_evento: ev });
+      fetch(URL_SB + '/rest/v1/rpc/site_ping', { method:'POST', headers:{ 'Content-Type':'application/json', apikey:KEY }, body:b, keepalive:true }).catch(function(){});
+    }catch(e){}
+  }
+  var ir = q.get('ir');
+  if(ir && DESTINO[ir]){
+    document.getElementById('lista').style.display = 'none';
+    var d = document.getElementById('ir'); d.style.display = 'block';
+    d.textContent = 'A abrir a ' + (ir === 'binance' ? 'Binance' : 'Bybit') + '…';
+    medir('clicou_' + ir);
+    setTimeout(function(){ location.replace(DESTINO[ir]); }, 250);
+    return;
+  }
+  medir('abriu_links');
+  document.querySelectorAll('[data-ev]').forEach(function(a){ a.addEventListener('click', function(){ medir(a.getAttribute('data-ev')); }); });
+})();
+</script>
+</body>
+</html>

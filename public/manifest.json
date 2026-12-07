@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Placurso",
+  "short_name": "Placurso",
+  "description": "Aprender, aplicar e crescer com ANNAN.",
+  "lang": "pt",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f7fb",
+  "theme_color": "#14284b",
+  "icons": [
+    {
+      "src": "/curso-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/curso-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
