@@ -2,3 +2,5 @@
 .claude/.skipper-*
 .skipper/*
 !.skipper/receipts/
+public/
+__pycache__/
